@@ -861,6 +861,38 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 
 
+/* Workspace, palette, themes and resilient mobile shell */
+:root { --font-scale: 1; }
+body { font-size: calc(13.5px * var(--font-scale)); }
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#f3f6fa; --bg2:#e9eef5; --panel:#fff; --panel2:#f5f7fb; --panel3:#e9eef5;
+  --line:rgba(20,35,55,.11); --line2:rgba(20,35,55,.2); --ink:#172235; --ink2:#46566d; --muted:#65758c;
+  --up:#087c59; --down:#c23c50; --gold:#966500; --focus:#245fc4; --danger:#c23c50;
+  --sh-1:0 1px 2px rgba(25,40,60,.08); --sh-2:0 8px 26px rgba(25,40,60,.12); --sh-3:0 24px 64px rgba(25,40,60,.18);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] { color-scheme:light; --bg:#f3f6fa; --bg2:#e9eef5; --panel:#fff; --panel2:#f5f7fb; --panel3:#e9eef5; --line:rgba(20,35,55,.11); --line2:rgba(20,35,55,.2); --ink:#172235; --ink2:#46566d; --muted:#65758c; --up:#087c59; --down:#c23c50; --gold:#966500; --focus:#245fc4; --danger:#c23c50; --sh-1:0 1px 2px rgba(25,40,60,.08); --sh-2:0 8px 26px rgba(25,40,60,.12); --sh-3:0 24px 64px rgba(25,40,60,.18); }
+}
+#commandPalette[hidden] { display:none; }
+#commandPalette { position:fixed; inset:0; z-index:120; display:grid; place-items:start center; padding:12vh 16px 20px; background:rgba(5,10,20,.65); backdrop-filter:blur(5px); }
+.command-card { width:min(540px,100%); padding:14px; border:1px solid var(--line2); border-radius:var(--r-lg); background:var(--panel); box-shadow:var(--sh-3); }
+.command-card label,.command-card small { display:block; color:var(--muted); padding:4px 6px; }
+.command-card input { width:100%; margin:6px 0; }
+#commandResults { max-height:55vh; overflow:auto; }
+#commandResults button { display:block; width:100%; text-align:start; padding:10px; color:var(--ink); background:transparent; border:0; border-radius:8px; cursor:pointer; }
+#commandResults button[aria-selected="true"],#commandResults button:hover { background:var(--panel2); outline:2px solid transparent; }
+#workspaceSelect { max-width:150px; }
+body[data-workspace="analysis"] #side { display:none !important; }
+body[data-workspace="learning"] #side { display:block; }
+body[data-workspace="learning"] #side .sidetabs button[data-tab="academy"], body[data-workspace="learning"] #side .sidetabs button[data-tab="drills"] { font-weight:800; }
+@media (max-width:700px) {
+  #workspaceSelect { max-width:112px; font-size:11px; }
+  #commandPalette { padding:6vh 10px 12px; }
+  #commandResults button { min-height:44px; }
+}
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
 /* ---------- 20) بخش مدیریت داده و چارت‌ها در تنظیمات ---------- */
 .dmgroup .hint { margin: 2px 0 10px; opacity: .75; }
 .dmhealth { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }

@@ -981,6 +981,19 @@ const App = (() => {
     wrap.appendChild(st);
 
     const setSt = txt => { st.textContent = txt; };
+    const localDeveloperHost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+    if (!localDeveloperHost) {
+      // Market-data management is a local Python developer utility, never a production API feature.
+      health.textContent = DataStore.manifest ? t('dmManifestOk') : t('manifestMissing');
+      cat.hidden = true;
+      px.hidden = true;
+      btnRow.querySelector('#dmUpdAll').disabled = true;
+      btnRow.querySelector('#dmReload').hidden = true;
+      btnRow.querySelector('a').hidden = true;
+      tbl.querySelectorAll('[data-updsym]').forEach(button => { button.disabled = true; button.title = 'Update datasets with the local Python developer tool.'; });
+      st.textContent = 'Production is static-only. Update datasets locally with tools/download_data.py and publish the generated data assets.';
+      return wrap;
+    }
 
     /* سلامت سرور + وضعیت پروکسی فعلی */
     (async () => {
@@ -1558,6 +1571,8 @@ const App = (() => {
   }
 
   async function autoBackup() {
+    // Server-side usage counters/backups are restricted to the local developer server.
+    if (!['localhost', '127.0.0.1', '::1'].includes(location.hostname)) return;
     try {
       /* شمارنده‌ها هر بار بازِ اپ به‌روز می‌شوند (سبک، بی‌خطر) */
       await fetch('/api/stats', {method: 'POST', headers: {'Content-Type': 'application/json'},
