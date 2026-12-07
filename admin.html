@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیریت — کوتریدر</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { background:#0d1117; padding:16px; max-width:1080px; margin:0 auto; }
+  h1 { font-size:20px; margin:8px 0 2px; }
+  .sub { color:rgba(190,200,220,.6); font-size:12.5px; margin-bottom:14px; }
+  .card { background:#131722; border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid rgba(255,255,255,.06); }
+  th { color:rgba(190,200,220,.6); font-weight:normal; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; }
+  .badge.ok { background:rgba(46,189,133,.15); color:#2ebd85; }
+  .badge.warn { background:rgba(246,195,67,.15); color:#f6c343; }
+  .badge.err { background:rgba(246,70,93,.15); color:#f6465d; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { background:rgba(255,255,255,.08); color:#dbe3ee; border:1px solid rgba(255,255,255,.15);
+         border-radius:8px; padding:5px 12px; font-size:12.5px; }
+  .btn:hover { background:rgba(255,255,255,.14); }
+  .btn.danger { border-color:rgba(246,70,93,.5); color:#ff8a98; }
+  .logbox { background:#0a0e14; border-radius:8px; padding:8px; font-size:11.5px; max-height:180px;
+            overflow:auto; white-space:pre-wrap; direction:ltr; text-align:left; color:#9fb0c8; }
+  input[type=text] { background:rgba(255,255,255,.07); color:#dbe3ee; border:1px solid rgba(255,255,255,.16);
+    border-radius:7px; padding:6px 10px; width:200px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .muted { color:rgba(190,200,220,.5); font-size:12px; }
+  a { color:#7aa2f7; }
+</style>
+</head>
+<body>
+
+<h1>🛠 پنل مدیریت — کوتریدر</h1>
+<p class="sub">مدیریت داده، پشتیبان‌ها و آمار — همه‌چیز فقط روی همین کامپیوتر (127.0.0.1).</p>
+
+<div class="card">
+  <h2>❤️ سلامت سرور و داده</h2>
+  <div id="health" class="row muted">در حال بررسی…</div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn" id="btnHealth">بررسی دوباره</button>
+    <button class="btn" id="btnFixManifest">بازیابی manifest از gz</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📊 نمادها</h2>
+  <div class="row" style="margin-bottom:8px">
+    <button class="btn" id="btnUpdateAll">⬇ به‌روزرسانی همه</button>
+    <span class="muted">به‌روزرسانی در پس‌زمینه اجرا می‌شود؛ گزارشِ زنده زیر جدول.</span>
+  </div>
+  <div style="overflow:auto">
+    <table>
+      <thead><tr>
+        <th>نماد</th><th>تایم‌فریم‌ها</th><th>تعداد کندل</th><th>بازه (شمسی)</th>
+        <th>حجم</th><th>آخرین به‌روزرسانی</th><th>قدیمی بودن</th><th></th>
+      </tr></thead>
+      <tbody id="symRows"><tr><td colspan="8" class="muted">در حال بارگذاری…</td></tr></tbody>
+    </table>
+  </div>
+  <div id="jobLog" class="logbox" hidden></div>
+</div>
+
+<div class="card">
+  <h2>➕ افزودن نماد جدید</h2>
+  <div class="row">
+    <input type="text" id="addSym" placeholder="مثال: SOLUSDT یا EURUSD=X" dir="ltr">
+    <select id="addSrc" style="background:rgba(255,255,255,.07);color:#dbe3ee;border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:6px">
+      <option value="binance">بایننس (اسپات)</option>
+      <option value="yahoo">یاهو فایننس</option>
+    </select>
+    <button class="btn" id="btnAdd">بررسی و افزودن</button>
+  </div>
+  <p class="muted">اول دسترسی بررسی می‌شود، بعد دانلود در پس‌زمینه انجام و مانیفست به‌روز می‌شود.</p>
+</div>
+
+<div class="card">
+  <h2>💾 پشتیبان‌ها (روی سرور محلی)</h2>
+  <div id="backupList" class="muted">در حال بارگذاری…</div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn" id="btnNewBackup">+ گرفتن پشتیبان از وضعیت فعلی مرورگر</button>
+    <span class="muted">پشتیبان = کلِ خروجی دفترچه (v2) در سرور.</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🗂 مدیریت دفترچه و پیشرفت (همان مرورگر)</h2>
+  <p class="muted">این پنل هم‌مبأ با اپ است و به همان داده‌ها دسترسی دارد. هر تغییر با تأییدِ دوباره انجام می‌شود.</p>
+  <div class="row" style="margin:8px 0">
+    <span id="journalSummary" class="muted"></span>
+    <button class="btn" id="btnLoadTrades">نمایش معاملات</button>
+  </div>
+  <div id="adminTrades" style="max-height:260px;overflow:auto"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn danger" id="btnResetSkills">بازنشانی مهارت‌ها</button>
+    <button class="btn danger" id="btnResetProp">بازنشانی چالش پراپ</button>
+    <button class="btn danger" id="btnResetDrawings">پاک‌کردن رسم‌ها</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📈 آمار استفاده (از مرورگر اپ ارسال می‌شود)</h2>
+  <div id="statsBox" class="muted">در حال بارگذاری…</div>
+  <div class="row" style="margin-top:8px">
+    <button class="btn danger" id="btnResetStats">صفر کردن آمار (نیازمند تأیید)</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🧹 بازنشانی پیشرفت (پیشرفته)</h2>
+  <p class="muted">این فقط یک فایل پشتیبان جدید می‌سازد؛ پاک‌کردن واقعیِ مهارت‌ها/چالش از داخل خودِ اپ (تب ⚙ یا دفترچه) انجام می‌شود تا همیشه از داخل مرورگرِ صاحب داده انجام گیرد.</p>
+  <button class="btn danger" id="btnBackupDanger">پشتیبان اضطراری قبل از هر کار خطرناک</button>
+</div>
+
+<script src="js/fa.js"></script>
+<script src="js/data.js"></script>
+<script src="js/agg.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/trade.js"></script>
+<script src="js/costs.js"></script>
+<script src="js/journal.js"></script>
+<script>
+'use strict';
+/* بارگذاری امن ماژول‌های اپ در همین صفحه (هم‌مبأ) — المان‌های اپ اینجا نیستند و رندرها null-safeاند */
+try { Settings.init(); } catch (e) {}
+try { Trade.init(() => {}); } catch (e) {}
+try { Journal.init(); } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const fa = n => String(n).replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+
+function faDate(ms) {
+  try { return new Date(ms).toLocaleDateString('fa-IR'); } catch (e) { return '—'; }
+}
+
+async function jget(url) { const r = await fetch(url); return r.json(); }
+async function jpost(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body || {})});
+  return r.json().catch(() => ({}));
+}
+
+/* ---------- سلامت ---------- */
+async function loadHealth() {
+  const h = await jget('/api/health');
+  const el = $('health');
+  const item = (label, ok, extra) =>
+    `<span class="badge ${ok ? 'ok' : 'err'}">${label}: ${ok ? 'سالم' : 'مشکل'}${extra || ''}</span>`;
+  el.innerHTML =
+    item('دیسک', h.diskFreeMB > 500, ` (${fa(h.diskFreeMB)} مگابایت آزاد)`) +
+    ' ' + item('manifest', h.manifestOk) +
+    ' ' + item('manifest.gz', h.manifestGzOk) +
+    ' ' + item('پروکسی دانلود', h.proxy, h.proxy ? '' : ' (برای دانلود لازم است)');
+  $('btnFixManifest').onclick = async () => {
+    const man = await jget('/api/manifest');
+    if (man.ok) { alert('manifest سالم است — نیازی به بازیابی نیست'); return; }
+    const r = await jpost('/api/manifest/rebuild', {});
+    if (!r.ok) { alert('خطا: ' + (r.error || '?')); return; }
+    pollJob('_rebuild');
+  };
+}
+$('btnHealth').onclick = loadHealth;
+
+/* ---------- نمادها ---------- */
+let MANIFEST = null;
+async function loadSymbols() {
+  const r = await jget('/api/manifest');
+  if (!r.ok) { $('symRows').innerHTML = '<tr><td colspan="8" class="muted">مانیفست یافت نشد</td></tr>'; return; }
+  MANIFEST = r.manifest;
+  const rows = (MANIFEST.symbols || []).map(s => {
+    const m5 = s.m5 || {}, d1 = s.d1 || {};
+    const n = fa((m5.n || 0) + (d1.n || 0));
+    const t0 = m5.t0 || d1.t0, t1 = m5.t1 || d1.t1;
+    const range = t0 ? `${faDate(t0)} → ${faDate(t1)}` : '—';
+    const ageDays = t1 ? Math.floor((Date.now() - t1) / 864e5) : null;
+    const stale = ageDays == null ? '' :
+      ageDays > 30 ? `<span class="badge err">${fa(ageDays)} روز قدیمی</span>` :
+      ageDays > 7 ? `<span class="badge warn">${fa(ageDays)} روز</span>` :
+      `<span class="badge ok">تازه</span>`;
+    return `<tr>
+      <td><b>${s.sym}</b></td>
+      <td>۵م + روزانه</td>
+      <td class="num">${n}</td>
+      <td class="num">${range}</td>
+      <td class="muted">—</td>
+      <td>${t1 ? faDate(t1) : '—'}</td>
+      <td>${stale}</td>
+      <td><button class="btn" data-upd="${s.sym}" data-short="${s.short || ''}">⬇ به‌روزرسانی</button></td>
+    </tr>`;
+  }).join('');
+  $('symRows').innerHTML = rows || '<tr><td colspan="8" class="muted">نمادی نیست</td></tr>';
+  document.querySelectorAll('[data-upd]').forEach(b => b.onclick = () => startUpdate(b.dataset.upd, b.dataset.short));
+}
+
+async function startUpdate(sym, short) {
+  const r = await jpost('/api/update/' + encodeURIComponent(sym));
+  if (!r.ok) { alert('خطا: ' + (r.error || '?')); return; }
+  /* JOBS سمت سرور با کلید کوتاه (short) ثبت می‌شود، پس با short پول کن */
+  pollJob(short || sym);
+}
+
+let pollTimer = null;
+function pollJob(key) {
+  clearInterval(pollTimer);
+  const log = $('jobLog');
+  log.hidden = false;
+  pollTimer = setInterval(async () => {
+    const st = await jget('/api/update-status/' + encodeURIComponent(key));
+    log.textContent = (st.log || []).join('\n') || '…';
+    if (st.state === 'done' || st.state === 'error') {
+      clearInterval(pollTimer);
+      log.textContent += '\n\n=== ' + (st.state === 'done' ? 'تمام شد ✅' : 'خطا ❌') + ' ===';
+      loadSymbols();
+      loadHealth();
+    }
+  }, 1500);
+}
+
+$('btnUpdateAll').onclick = async () => {
+  if (!MANIFEST) await loadSymbols();
+  const syms = (MANIFEST.symbols || []);
+  for (const s of syms) {
+    await jpost('/api/update/' + encodeURIComponent(s.sym));
+    await new Promise(res => setTimeout(res, 500));
+  }
+  pollJob(syms[0] ? (syms[0].short || syms[0].sym) : 'idle');
+};
+
+/* ---------- افزودن نماد ---------- */
+$('btnAdd').onclick = async () => {
+  const sym = $('addSym').value.trim().toUpperCase();
+  if (!sym) return;
+  const r = await jpost('/api/symbols/add', {sym, source: $('addSrc').value});
+  if (!r.ok) { alert('خطا: ' + (r.error || '?')); return; }
+  pollJob('_' + sym);
+};
+
+/* ---------- پشتیبان‌ها ---------- */
+async function loadBackups() {
+  const r = await jget('/api/backups');
+  const el = $('backupList');
+  if (!(r.backups || []).length) { el.textContent = 'هنوز پشتیبانی ذخیره نشده.'; return; }
+  el.innerHTML = r.backups.map(b =>
+    `<div class="row" style="justify-content:space-between;padding:3px 0">
+      <span>${b.name} <span class="muted">(${fa(Math.round(b.size / 1024))} کیلوبایت)</span></span>
+      <span>
+        <a href="/api/backups/${encodeURIComponent(b.name)}">دانلود</a>
+        <button class="btn danger" data-del="${b.name}">حذف</button>
+      </span>
+    </div>`).join('');
+  el.querySelectorAll('[data-del]').forEach(btn => btn.onclick = async () => {
+    if (!confirm('پشتیبان «' + btn.dataset.del + '» حذف شود؟')) return;
+    await jpost('/api/backups/delete', {name: btn.dataset.del, confirm: 'yes'});
+    loadBackups();
+  });
+}
+$('btnNewBackup').onclick = async () => {
+  /* خروجی v2 واقعی — از ماژول‌های همان اپ (هم‌مبأ بودن اجازهٔ مستقیم می‌دهد) */
+  try {
+    const body = Journal.exportAll(false);
+    const r = await fetch('/api/backups', {method: 'POST',
+      headers: {'Content-Type': 'application/json'}, body});
+    const j = await r.json();
+    if (j.ok) { loadBackups(); } else { alert('خطا: ' + (j.error || '?')); }
+  } catch (e) { alert('خروجی ساخته نشد: ' + e.message); }
+};
+
+/* ---------- مدیریت دفترچه/پیشرفت (هم‌مبأ = دسترسی مستقیم به localStorage) ---------- */
+function walletRaw() {
+  try { return JSON.parse(localStorage.getItem('tr-wallet-v2') || 'null'); } catch (e) { return null; }
+}
+function saveWalletRaw(w) { localStorage.setItem('tr-wallet-v2', JSON.stringify(w)); }
+
+function journalSummary() {
+  const w = walletRaw();
+  const n = w && w.history ? w.history.length : 0;
+  $('journalSummary').textContent = n ? fa(n) + ' معاملهٔ بسته در مرورگر' : 'تاریخچه‌ای در مرورگر نیست';
+}
+
+$('btnLoadTrades').onclick = () => {
+  const w = walletRaw();
+  const el = $('adminTrades');
+  if (!w || !w.history || !w.history.length) { el.innerHTML = '<p class="muted">موردی نیست.</p>'; return; }
+  el.innerHTML = w.history.map(h =>
+    `<div class="row" style="justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+      <span>${h.symName || h.sym} · ${h.dir === 'long' ? '▲' : '▼'} · ${fa(Math.round(h.pnl))}$</span>
+      <span class="muted">${new Date(h.ts || 0).toLocaleString('fa-IR')} <button class="btn danger" data-deltr="${h.id}">حذف</button></span>
+    </div>`).join('');
+  el.querySelectorAll('[data-deltr]').forEach(b => b.onclick = async () => {
+    if (!confirm('این معامله برای همیشه از دفترچه حذف شود؟')) return;
+    if (prompt('برای تأیید «حذف» را تایپ کن:') !== 'حذف') return;
+    const w2 = walletRaw();
+    w2.history = w2.history.filter(x => x.id !== b.dataset.deltr);
+    saveWalletRaw(w2);
+    journalSummary();
+    $('btnLoadTrades').click();
+  });
+};
+
+function dangerReset(key, label, typed) {
+  if (!confirm(label + ' — مطمئنی؟')) return;
+  if (prompt('برای تأیید «' + typed + '» را تایپ کن:') !== typed) return;
+  localStorage.removeItem(key);
+  alert(label + ' انجام شد');
+}
+$('btnResetSkills').onclick = () => dangerReset('tr-skills', 'بازنشانی مهارت‌ها', 'مهارت');
+$('btnResetProp').onclick = () => dangerReset('tr-prop', 'بازنشانی چالش پراپ', 'پراپ');
+$('btnResetDrawings').onclick = () => dangerReset('tr-drawings', 'پاک‌کردن رسم‌ها', 'رسم');
+
+journalSummary();
+
+/* ---------- آمار ---------- */
+async function loadStats() {
+  const s = await jget('/api/stats');
+  const el = $('statsBox');
+  const c = s.counters || {};
+  if (!Object.keys(c).length) { el.textContent = 'هنوز آماری از اپ دریافت نشده — یک بار اپ را باز کن.'; return; }
+  el.innerHTML = Object.entries(c).map(([k, v]) =>
+    `<div class="row" style="justify-content:space-between;padding:3px 0">
+      <span>${k}</span><b class="num">${fa(v)}</b></div>`).join('');
+}
+$('btnResetStats').onclick = async () => {
+  if (!confirm('آمار سرور صفر شود؟')) return;
+  const c = prompt('برای تأیید «reset» را تایپ کن:');
+  if (c !== 'reset') return;
+  await jpost('/api/stats', {counters: {_reset: true}});
+  loadStats();
+};
+
+/* ---------- شروع ---------- */
+loadHealth();
+loadSymbols();
+loadBackups();
+loadStats();
+setInterval(loadHealth, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="dark">
+<title>کوتریدر — شبیه‌ساز معامله با دادهٔ واقعی</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/redesign.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand" title="کوتریدر">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V9M9 20V4M14 20v-7M19 20V7"/></svg>
+    <b data-i18n="brand">کوتریدر</b>
+  </div>
+
+  <div class="tbzone tbz-market">
+  <div class="selgroup">
+    <select id="symbolSel" data-i18n-title="asset"></select>
+    <select id="tfSel" data-i18n-title="timeframe">
+      <option value="5m" data-i18n="tf.5m">۵ دقیقه</option>
+      <option value="15m" data-i18n="tf.15m">۱۵ دقیقه</option>
+      <option value="1h" data-i18n="tf.1h">۱ ساعته</option>
+      <option value="4h" data-i18n="tf.4h">۴ ساعته</option>
+      <option value="1d" data-i18n="tf.1d">روزانه</option>
+    </select>
+  </div>
+
+  <div class="quotebox">
+    <span id="bigPrice" class="num">—</span>
+    <span id="bigChange" class="num"></span>
+  </div>
+  </div><!-- /tbz-market -->
+
+  <div class="spacer"></div>
+
+  <div class="tbzone tbz-stats">
+  <button class="chip" id="walletBox" data-i18n-title="walletTip">
+    <span data-i18n="wallet">موجودی</span> <b id="walletBal" class="num">—</b>
+    <span id="walletEquity" class="num sub"></span>
+  </button>
+  <button class="chip guardchip" id="guardChip" data-i18n-title="guardTip">
+    <span id="guardChipPnl" class="num">۰</span>
+    <span class="num sub" id="guardChipBudget"></span>
+  </button>
+  <button class="chip guardchip" id="propChip" data-i18n-title="propTip" style="display:none"></button>
+  </div><!-- /tbz-stats -->
+
+  <button id="btnBtToggle" class="btbtn" data-i18n="btsStart" data-i18n-title="btnBtToggleTip">▶ شروع بک‌تست</button>
+
+  <div class="tbzone tbz-actions">
+  <div class="modeswitch" role="tablist">
+    <button id="modeTrade" class="on" data-i18n="modeTrade">معامله</button>
+    <button id="modeGuess" data-i18n="modeGuess">حدس</button>
+  </div>
+
+  <button class="iconbtn" id="btnSide" data-i18n-title="btnSideTip">▦</button>
+  <button class="iconbtn" id="btnSettingsTab" data-i18n-title="btnSettingsTip">⚙</button>
+  </div><!-- /tbz-actions -->
+</header>
+
+<main id="layout">
+  <nav id="toolcol" data-i18n-title="drawTools" aria-label="ابزارهای رسم">
+    <button class="tool on" data-tool="cursor" data-i18n-title="tool.cursor"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></svg></button>
+    <button class="tool" data-tool="trend" data-i18n-title="tool.trend"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6" class="f"/><circle cx="20" cy="4" r="1.6" class="f"/></svg></button>
+    <button class="tool" data-tool="ray" data-i18n-title="tool.ray"><svg viewBox="0 0 24 24"><path d="M4 20L17 7M17 7l4-4M17 7l4.5 1M17 7L18 2.5"/><circle cx="4" cy="20" r="1.6" class="f"/></svg></button>
+    <button class="tool" data-tool="hline" data-i18n-title="tool.hline"><svg viewBox="0 0 24 24"><path d="M3 12h18"/><circle cx="12" cy="12" r="1.6" class="f"/></svg></button>
+    <button class="tool" data-tool="rect" data-i18n-title="tool.rect"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
+    <button class="tool" data-tool="ruler" data-i18n-title="tool.ruler"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M8 16l1.5 1.5M11 13l1.5 1.5M14 10l1.5 1.5"/></svg></button>
+    <div class="tsep"></div>
+    <button class="tool" id="btnZoomIn" data-i18n-title="tool.zoomIn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6M11 8v6"/></svg></button>
+    <button class="tool" id="btnZoomOut" data-i18n-title="tool.zoomOut"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></svg></button>
+    <div class="tsep"></div>
+    <button class="tool danger" data-tool="erase" data-i18n-title="tool.erase"><svg viewBox="0 0 24 24"><path d="M4 19h16M9 19L5 15 15 5l4 4-8 8z"/></svg></button>
+    <button class="tool" id="btnClearAll" data-i18n-title="tool.clearAll"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  </nav>
+
+  <div id="chartwrap">
+    <canvas id="chart"></canvas>
+    <div id="legend" hidden></div>
+
+    <!-- بنر محدودیت روزانه (dismissible) -->
+    <div id="guardbar" hidden></div>
+
+    <!-- اورلی حالت حدس: کلیک روی چارت = حد ضرر + ورود فوری (بدون دکمهٔ BUY/SELL) -->
+    <div id="guessOverlay" hidden>
+      <div class="gtop">
+        <span class="gbadge">🔥 <b id="gStreak" class="num">۰</b></span>
+        <span id="gDate" class="num gdate"></span>
+        <span id="gPos" class="num gpos"></span>
+        <span id="gSLHint" class="gpos"></span>
+        <span class="spacer"></span>
+        <label class="gctl">RR
+          <select id="gRR"><option value="1">۱:۱</option><option value="1.5">۱:۱.۵</option><option value="2" selected>۱:۲</option><option value="3">۱:۳</option></select>
+          <b id="gRRlbl" class="num"></b>
+        </label>
+        <label class="gctl"><span data-i18n="gSpeed">سرعت</span>
+          <select id="gSpeed">
+            <option value="1400" data-i18n="slow">کند</option>
+            <option value="700" selected data-i18n="normal">معمولی</option>
+            <option value="300" data-i18n="fast">سریع</option>
+            <option value="100" data-i18n="vfast">خیلی سریع</option>
+          </select>
+        </label>
+        <button id="gExit" class="mini" data-i18n="gExit">✕ خروج</button>
+      </div>
+      <div class="gbottom">
+        <button id="gAgain" class="guess gold" hidden data-i18n="gAgain">🎲 راند بعدی</button>
+      </div>
+      <p id="gMsg" class="gmsg" data-i18n="gMsgArm">روی چارت کلیک کن — همان نقطه حد ضرر می‌شود و راند شروع می‌شود</p>
+    </div>
+
+    <div id="chartMsg" hidden><div class="spinner"></div><p id="chartMsgText" data-i18n="loading">در حال بارگذاری…</p></div>
+  </div>
+
+  <aside id="side">
+    <div class="sidetabs">
+      <button data-tab="backtest" class="on" data-i18n="tab.backtest" data-i18n-title="tab.backtest">بکتست</button>
+      <button data-tab="trade" data-i18n="tab.trade" data-i18n-title="tab.trade">معامله</button>
+      <button data-tab="btview" data-i18n="tab.btview" data-i18n-title="tab.btview">تاریخچه</button>
+      </div>
+
+    <section id="tab-backtest" class="sidepane on">
+      <!-- کارت شروع در پاپ‌آپ #btStartPop (دکمهٔ ▶ بک‌تست نوار بالا) قرار دارد -->
+
+      <!-- ۲) سشن در جریان: آمار زنده -->
+      <div class="btlive" id="btLive" hidden></div>
+      <p id="btStatus" class="hint"></p>
+    </section>
+
+    <section id="tab-trade" class="sidepane">
+      <details class="acc open" data-acc="trade-risk">
+        <summary data-i18n="accRisk">سرمایه و ریسک</summary>
+        <div class="accbody">
+          <div class="riskrow">
+            <label><span data-i18n="capital">سرمایه</span> <small id="capLbl" class="num"></small>
+              <input type="number" id="setCapital" min="100" step="100" value="8000">
+            </label>
+            <label><span data-i18n="riskPct">ریسک هر معامله ٪</span>
+              <input type="number" id="setRisk" min="0.1" step="0.1" value="1">
+            </label>
+          </div>
+          <div class="riskinfo">
+            <span><span data-i18n="riskPerTrade">ریسک هر معامله:</span> <b id="riskAmt" class="num down"></b></span>
+            <span id="sizePreview" class="hint"></span>
+          </div>
+        </div>
+      </details>
+      <details class="acc open" data-acc="trade-order">
+        <summary data-i18n="accOrder">سفارش</summary>
+        <div class="accbody">
+          <div class="orderform">
+            <!-- ۱) جهت معامله — پیش‌نمایش و اعتبارسنجی حد ضرر بر اساس همین جهت است -->
+            <div class="field">
+              <span class="flabel" data-i18n="dirLabel">جهت معامله</span>
+              <div class="seg dirseg" id="dirSeg" role="tablist">
+                <button type="button" data-dir="long" class="on"><span data-i18n="dirLong">▲ لانگ</span></button>
+                <button type="button" data-dir="short"><span data-i18n="dirShort">▼ شورت</span></button>
+              </div>
+            </div>
+
+            <!-- ۲) حد ضرر: کلیک روی چارت (مثل حالت حدس) یا واحد دستی + پیش‌نمایش زنده -->
+            <div class="field">
+              <div class="flabel"><span data-i18n="sl">حد ضرر</span></div>
+              <div class="seg slseg" id="slMode" role="tablist">
+                <button type="button" data-mode="price" class="on"><span data-i18n="slModePrice">قیمت</span></button>
+                <button type="button" data-mode="pips"><span data-i18n="slModePips">پیپ</span></button>
+                <button type="button" data-mode="pct"><span data-i18n="slModePct">درصد</span></button>
+              </div>
+              <div class="unitinput">
+                <input type="number" id="slValue" step="any" inputmode="decimal" autocomplete="off">
+                <span class="unit num" id="slUnit">$</span>
+              </div>
+              <p class="fieldhint" id="slHint"></p>
+              <p class="fielderr" id="slErr" hidden></p>
+            </div>
+
+            <div class="field">
+              <label class="flabel" for="ordRR" data-i18n="rr2">RR — ریوارد به ریسک</label>
+              <input type="number" id="ordRR" min="0" step="0.5" value="2">
+            </div>
+            <div class="field">
+              <label class="flabel" for="tpValue" data-i18n="tp2">حد سود (اختیاری — خالی = از RR)</label>
+              <input type="number" id="tpValue" step="any" inputmode="decimal" autocomplete="off">
+            </div>
+
+            <!-- پیش‌نمایش زندهٔ سفارش — «چه چیزی قرار است بفرستم؟» -->
+            <div class="calcbox" id="calcBox">
+              <div class="calchead" data-i18n="calcTitle">پیش‌نمایش سفارش</div>
+              <div class="calcrow"><span data-i18n="calcEntry">ورود</span><b id="calcEntry" class="num">—</b></div>
+              <div class="calcrow"><span data-i18n="calcSL">حد ضرر</span><b id="calcSL" class="num">—</b></div>
+              <div class="calcrow"><span data-i18n="calcDist">فاصله</span><b id="calcDist" class="num">—</b></div>
+              <div class="calcrow"><span data-i18n="calcSize">حجم</span><b id="calcSize" class="num">—</b></div>
+              <div class="calcrow"><span data-i18n="calcRisk">ریسک</span><b id="calcRisk" class="num">—</b></div>
+              <div class="calcrow"><span data-i18n="calcTP">حد سود</span><b id="calcTP" class="num">—</b></div>
+            </div>
+            <p class="hint" data-i18n="orderHint">روی چارت با ابزار نشانگر کلیک کن: همان نقطه حد ضرر می‌شود و معامله فوراً باز می‌شود — حد ضرر بالای قیمت = شورت، پایین قیمت = لانگ. برای جابه‌جایی چارت درگ کن؛ با ابزارهای رسم، رسم می‌کشی.</p>
+            <div class="orderbtns">
+              <button id="btnLong" class="bigbtn up" data-i18n="btnLong">خرید / لانگ</button>
+              <button id="btnShort" class="bigbtn down" data-i18n="btnShort">فروش / شورت</button>
+            </div>
+          </div>
+        </div>
+      </details>
+      <details class="acc" data-acc="trade-pos">
+        <summary><span data-i18n="openPos">پوزیشن‌های باز</span> <span id="openCount" class="num"></span></summary>
+        <div class="accbody">
+          <div id="posList" class="poslist"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- تاریخچهٔ بک‌تست‌ها: صفحهٔ کارت هر ران + فیلتر/ترتیب + مقایسه -->
+    <section id="tab-btview" class="sidepane">
+      <h3 class="btlisthead">
+        <span data-i18n="btHistory">🗂 تاریخچهٔ بک‌تست‌ها</span>
+        <span id="btCount" class="num"></span>
+        <span id="btVisCount" class="hint"></span>
+      </h3>
+      <div class="btfilters">
+        <input type="text" id="btFilterQ" data-i18n-ph="btsSearchPh">
+        <select id="btFilterSym"></select>
+        <select id="btFilterTag"></select>
+        <select id="btSort">
+          <option value="date" data-i18n="btsSortDate">جدیدترین</option>
+          <option value="market" data-i18n="btsSortMarket">پنجرهٔ بازاری جدیدتر</option>
+          <option value="pnl" data-i18n="btsSortPnl">بیشترین سود</option>
+          <option value="pnlAsc" data-i18n="btsSortPnlA">بیشترین ضرر</option>
+          <option value="win" data-i18n="btsSortWin">نرخ برد</option>
+          <option value="exp" data-i18n="btsSortExp">انتظار (R)</option>
+          <option value="dd" data-i18n="btsSortDD">کمترین افت</option>
+          <option value="trades" data-i18n="btsSortTrades">تعداد معامله</option>
+        </select>
+      </div>
+      <div class="btqrow">
+        <button id="btnBtSelAll" class="mini" data-i18n="btSelectAll">انتخاب همه</button>
+        <button id="btnBtSelNone" class="mini" data-i18n="btSelectNone">حذف انتخاب‌ها</button>
+      </div>
+      <div id="btCards" class="btcards"></div>
+      <div id="btCompareBar" class="btcmpbar" hidden>
+        <span id="btSelCount" class="hint"></span>
+        <button id="btnBtCompare" class="bigbtn gold" data-i18n="btCompare">مقایسه</button>
+      </div>
+      <div id="btCompare" hidden></div>
+      <div class="row2">
+        <button id="btnBtCsv" class="ghost" data-i18n="btCsv">📄 خروجی CSV تاریخچه</button>
+      </div>
+    </section>
+
+  </aside>
+</main>
+
+<footer id="replaybar">
+  <div class="transport">
+    <button id="rpStart" class="rp" data-i18n-title="rpStartT" title="برگشت به شروع جلسه">⏮</button>
+    <button id="rpBack10" class="rp" data-i18n-title="rpB10" title="۱۰ کندل عقب">⟨۱۰</button>
+    <button id="rpPlay" class="rp play" data-i18n-title="rpPlayT" title="پخش/توقف (Space)">▶</button>
+    <button id="rpStep" class="rp" data-i18n-title="rpF1" title="یک کندل جلو (→)">۱⟩</button>
+    <button id="rpFwd10" class="rp" data-i18n-title="rpF10" title="۱۰ کندل جلو">۱۰⟩</button>
+  </div>
+  <div class="rpgroup">
+    <label data-i18n="rpSpeed">سرعت</label>
+    <select id="rpSpeed">
+      <option value="2000" data-x="0.5">۰.۵×</option>
+      <option value="1000" data-x="1" selected>۱×</option>
+      <option value="500" data-x="2">۲×</option>
+      <option value="200" data-x="5">۵×</option>
+      <option value="100" data-x="10">۱۰×</option>
+      <option value="40" data-x="50">۵۰×</option>
+    </select>
+  </div>
+  <div class="rpgroup offset" data-i18n-title="rpOffsetT" title="فاصلهٔ کندل آخر از لبهٔ راست">
+    <label data-i18n="rpOffset">فاصله از لبه</label>
+    <input type="range" id="rpOffset" min="0" max="80" step="1" value="15">
+  </div>
+  <div class="rpgroup datejump">
+    <input id="jumpDate" type="text" inputmode="numeric" placeholder="۱۴۰۳/۰۵/۰۱" data-i18n-ph="jumpPh" data-i18n-title="rpJumpT" title="پرش به تاریخ شمسی">
+    <button id="btnJump" class="rp" data-i18n="rpJump">برو</button>
+  </div>
+  <button id="btnRandom" class="rp random" data-i18n-title="rpRandom" data-i18n="rpRandom" title="جلسهٔ تمرین رندوم">🎲 جلسهٔ رندوم</button>
+  <div class="spacer"></div>
+  <span id="rpSession" class="rpsession" hidden></span>
+  <div class="progress"><div id="progFill"></div><span id="progText" class="num"></span></div>
+  <div class="clock"><span id="clockJalali" class="num"></span></div>
+</footer>
+
+<div id="toast" hidden></div>
+
+<!-- صفحهٔ تمام‌صفحهٔ تنظیمات (B9) -->
+<div id="settingsPage" hidden>
+  <div class="sphead">
+    <div class="sptitle"><span class="brand">⚙️</span><h2 data-i18n="setTitle">⚙️ تنظیمات کامل</h2></div>
+    <button id="btnSetExit" class="bigbtn gold" data-i18n="setExit">✕ خروج از تنظیمات</button>
+  </div>
+  <div id="settingsList" class="spbody"></div>
+  <!-- پشتیبان‌گیری (قبلاً آکاردئونِ انتهای تب دفترچه بود — اینجا جای طبیعی‌تری دارد) -->
+  <div class="spbody">
+    <div class="setgroup">
+      <h3 data-i18n="accBackup">پشتیبان‌گیری</h3>
+      <p class="hint" data-i18n="backupHint">پشتیبان کامل گرفته (شامل سشن‌های بک‌تست) یا از فایل بازگردان.</p>
+      <div class="row2">
+        <button id="btnJExport" class="ghost" data-i18n="jExport">⬇ برون‌بری JSON</button>
+        <button id="btnJImport" class="ghost" data-i18n="jImport">⬆ بازیابی از فایل</button>
+        <input type="file" id="jImportFile" accept=".json" hidden>
+      </div>
+      <div class="row2">
+        <button id="btnJCsv" class="ghost" data-i18n="jCsv">📊 خروجی CSV دفترچه</button>
+        <a id="btnAdminLink" class="ghost" href="/admin" target="_blank" style="text-align:center;text-decoration:none" data-i18n="adminLink">🛠 پنل مدیریت</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- صفحهٔ گزارش یک ران بک‌تست (جزئیات معاملات، منحنی سود، توزیع R) -->
+<div id="btReport" hidden>
+  <div class="sphead">
+    <div class="sptitle"><span class="brand">📄</span><h2 data-i18n="btReportTitle">گزارش ران بک‌تست</h2></div>
+    <button id="btReportExit" class="bigbtn gold" data-i18n="btCloseReport">✕ بستن گزارش</button>
+  </div>
+  <div id="btReportBody" class="spbody"></div>
+</div>
+
+<!-- پاپ‌آپ شروع بک‌تست: تنظیمات ران → تأیید → شروع شمارش -->
+<div id="btStartPop" class="popoverlay" hidden>
+  <div class="btcard popcard">
+    <h3 data-i18n="btsTitle">🎯 بک‌تست جدید</h3>
+    <div class="btgrid">
+      <label><span data-i18n="btsSym">نماد</span><select id="btsSym"></select></label>
+      <label><span data-i18n="btsTF">تایم‌فریم</span>
+        <select id="btsTF">
+          <option value="5m">۵ دقیقه</option>
+          <option value="15m">۱۵ دقیقه</option>
+          <option value="1h">۱ ساعته</option>
+          <option value="4h">۴ ساعته</option>
+          <option value="1d">روزانه</option>
+        </select></label>
+      <label><span data-i18n="btsFrom">شروع از (شمسی)</span>
+        <input type="text" id="btsFrom" inputmode="numeric" data-i18n-ph="btsFromPh"></label>
+      <label><span data-i18n="btsBars">طول بازه (کندل)</span>
+        <input type="number" id="btsBars" min="0" step="50" value="0"></label>
+      <div class="btpresets" data-i18n-title="btsPresetTip">
+        <button type="button" class="mini" data-bars="100">۱۰۰</button>
+        <button type="button" class="mini" data-bars="300">۳۰۰</button>
+        <button type="button" class="mini" data-bars="500">۵۰۰</button>
+        <button type="button" class="mini" data-bars="1000">۱۰۰۰</button>
+        <button type="button" class="mini" data-bars="0" data-i18n="btBarsFree">آزاد</button>
+      </div>
+      <label><span data-i18n="btsBal">بالانس شروع</span>
+        <input type="number" id="btsBal" min="100" step="100" value="8000"></label>
+      <label><span data-i18n="btsRisk">ریسک هر معامله ٪</span>
+        <input type="number" id="btsRisk" min="0.1" step="0.1" value="1"></label>
+    </div>
+    <label class="btfield"><span data-i18n="btsTag">برچسب / نام سشن (اختیاری)</span>
+      <input type="text" id="btsTag" list="btsTagList" data-i18n-ph="btsTagPh"></label>
+    <datalist id="btsTagList"></datalist>
+    <p class="hint" id="btsWinPrev"></p>
+    <button id="btsReloadSyms" class="ghost slim" data-i18n="btReloadSyms">🔄 بازخوانی فهرست نمادها</button>
+    <div class="row2">
+      <button id="btsStart" class="bigbtn gold" data-i18n="btsStart">▶ شروع بک‌تست</button>
+      <button id="btsRand" class="ghost" data-i18n="btsRand">🎲 رندوم</button>
+    </div>
+    <p class="hint" data-i18n="btsHint">تاریخ را خالی بگذاری نقطهٔ رندوم انتخاب می‌شود. «طول بازه» تعداد کندلی است که جلو می‌روی (۰ = آزاد)؛ با رسیدن به انتهای بازه ریپلی خودکار می‌ایستد.</p>
+  </div>
+</div>
+
+<!-- فرم پایان سشن بک‌تست: برچسب/برچسب‌ها/یادداشت → ثبت (یا لغو سشن) -->
+<div id="btFinishForm" class="popoverlay" hidden>
+  <div class="popcard btform">
+    <h3 class="poptitle" data-i18n="btFinish">⏹ پایان و ثبت سشن</h3>
+    <label class="btfield"><span data-i18n="btLabel">برچسب / نام استراتژی</span>
+      <input type="text" id="btLabel" data-i18n-ph="btLabelPh"></label>
+    <label class="btfield"><span data-i18n="btsTags">برچسب‌ها (با کاما)</span>
+      <input type="text" id="btTags" data-i18n-ph="btsTagsPh"></label>
+    <label class="btfield"><span data-i18n="btNote">یادداشت</span>
+      <textarea id="btNote" rows="2" data-i18n-ph="btNotePh"></textarea></label>
+    <div class="row2">
+      <button id="btnBtSave" class="bigbtn up" data-i18n="btSave">ثبت سشن</button>
+      <button id="btnBtDiscard" class="ghost" data-i18n="btDiscard">انصراف</button>
+    </div>
+    <button id="btnBtSaveEmpty" class="ghost slim" hidden data-i18n="btSaveEmpty">📝 ثبت ران بدون معامله</button>
+    <button id="btnBtCancel" class="ghost danger-ghost" data-i18n="btCancel">✕ لغو کل سشن</button>
+  </div>
+</div>
+
+<div id="modal" hidden>
+  <div class="mbox" id="modalBox"></div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/fa.js"></script>
+<script src="js/data.js"></script>
+<script src="js/agg.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/journal.js"></script>
+<script src="js/backtest-sessions.js"></script>
+<script src="js/guardrails.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/academy.js"></script>
+<script src="js/drills.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/costs.js"></script>
+<script src="js/trade.js"></script>
+<script src="js/guess.js"></script>
+<script src="js/mistakes.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/prop.js"></script>
+<script src="js/program.js"></script>
+<script src="js/scenarios.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/mentor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,909 @@
+/* =============================================================================
+   CoTrader v4 — بازطراحی کامل UI/UX
+   لایهٔ نهاییِ طراحی؛ بعد از css/style.css لینک شده و روی همهٔ قواعد قبلی
+   می‌نشیند. هیچ شناسه یا کلاسی حذف/تغییر نکرده تا جاوااسکریپت، HTML و
+   تست‌ها دست‌نخورده بمانند. فقط ظاهر، چیدمان، حرکت و سلسله‌مراتب بصری.
+   ============================================================================= */
+
+/* ---------- 1) توکن‌های طراحی ---------- */
+:root {
+  --bg: #0a0e17;
+  --bg2: #0d1322;
+  --panel: #111728;
+  --panel2: #161d31;
+  --panel3: #1e2742;
+  --line: rgba(255, 255, 255, .07);
+  --line2: rgba(255, 255, 255, .13);
+  --ink: #e9eefb;
+  --ink2: #9aa7c0;
+  --muted: #6f7b96;
+  --up: #22c58b;
+  --down: #ff5d73;
+  --gold: #f0b429;
+  --focus: #4d8dff;
+  --danger: #ff5d73;
+
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 17px;
+  --r-xl: 22px;
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --sh-2: 0 8px 26px rgba(0, 0, 0, .42);
+  --sh-3: 0 24px 64px rgba(0, 0, 0, .55);
+  --t: .18s cubic-bezier(.4, 0, .2, 1);
+  --ring: 0 0 0 3px rgba(77, 141, 255, .35);
+
+  --grad-gold: linear-gradient(135deg, #ffd76a, #f0b429 55%, #dd9f14);
+  --grad-up: linear-gradient(180deg, #2bd39a, #0f9c6f);
+  --grad-down: linear-gradient(180deg, #ff7186, #d63a50);
+  --grad-blue: linear-gradient(135deg, #6ea0ff, #3d6dfa);
+  --glass: rgba(255, 255, 255, .045);
+}
+
+/* ---------- 2) پایه و تایپوگرافی ---------- */
+html, body { background: var(--bg); }
+body {
+  background:
+    radial-gradient(1100px 560px at 85% -8%, rgba(77, 141, 255, .08), transparent 62%),
+    radial-gradient(900px 520px at 8% 108%, rgba(240, 180, 41, .055), transparent 60%),
+    var(--bg);
+  font-size: 13.5px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+b, strong { font-weight: 700; }
+h1, h2, h3, h4 { font-weight: 800; letter-spacing: .1px; }
+::selection { background: rgba(77, 141, 255, .4); color: #fff; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.dim { color: var(--muted); }
+.hint { color: var(--muted); font-size: 11.5px; line-height: 1.85; }
+
+select, input[type="text"], input[type="number"], input[type="password"], textarea {
+  background: rgba(0, 0, 0, .38);
+  color: var(--ink);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-sm);
+  padding: 7px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  transition: border-color var(--t), box-shadow var(--t), background var(--t);
+}
+select:hover, input[type="text"]:hover, input[type="number"]:hover {
+  border-color: rgba(255, 255, 255, .22);
+}
+select:focus, input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgba(77, 141, 255, .18);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+select option { background: var(--panel2); color: var(--ink); }
+input[type="range"] { accent-color: var(--gold); }
+input[type="checkbox"] { accent-color: var(--gold); cursor: pointer; }
+
+/* ---------- 3) نوار بالا: مناطقِ گروه‌بندی‌شده ---------- */
+#topbar {
+  gap: 10px;
+  padding: 9px 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, 0) 78%),
+    var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .5), 0 10px 26px -20px rgba(0, 0, 0, .9);
+}
+.tbzone { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+.tbz-stats, .tbz-actions {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 11px;
+  margin-inline-start: 3px;
+}
+body.guessmode .tbz-market { visibility: hidden; }
+
+.brand { gap: 9px; }
+.brand svg {
+  width: 28px; height: 28px; padding: 6px; border-radius: 9px;
+  background: var(--grad-gold); color: #17120a;
+  box-shadow: 0 4px 14px rgba(240, 180, 41, .35);
+  stroke-width: 2.2;
+}
+.brand b {
+  font-size: 15.5px; font-weight: 800; letter-spacing: .2px;
+  background: linear-gradient(90deg, #ffe9ad, #f0b429);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.selgroup { gap: 7px; }
+.selgroup select { font-weight: 600; }
+
+/* ---------- 4) نقل قول، چیپ‌ها، کلید حالت، دکمه‌های آیکنی ---------- */
+.quotebox {
+  display: flex; align-items: baseline; gap: 9px;
+  padding: 5px 14px; border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#bigPrice { font-size: 18.5px; font-weight: 800; letter-spacing: -.3px; }
+#bigChange { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 7px; }
+#bigChange.up { background: rgba(34, 197, 139, .14); }
+#bigChange.down { background: rgba(255, 93, 115, .14); }
+
+.chip {
+  gap: 7px; padding: 6px 14px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600;
+  background: var(--glass); border: 1px solid var(--line2); color: var(--ink2);
+}
+.chip b { color: var(--ink); font-weight: 800; }
+.chip .sub { font-size: 10.5px; opacity: .75; margin-inline-start: 3px; font-weight: 600; }
+.chip:hover { background: var(--panel3); border-color: rgba(255, 255, 255, .22); transform: translateY(-1px); }
+.chip:active { transform: translateY(0) scale(.98); }
+#walletBox { background: rgba(240, 180, 41, .07); border-color: rgba(240, 180, 41, .35); color: #e8cf95; }
+#walletBox:hover { background: rgba(240, 180, 41, .14); border-color: rgba(240, 180, 41, .6); }
+.guardchip { font-weight: 700; }
+.guardchip[data-code="TARGET"] { background: rgba(34, 197, 139, .09); border-color: rgba(34, 197, 139, .5); color: #8ce6c5; }
+.guardchip[data-code="SOFT"], .guardchip[data-code="TILT"] { background: rgba(240, 180, 41, .09); border-color: rgba(240, 180, 41, .5); color: #f0d593; }
+.guardchip[data-code="WARN"], .guardchip[data-code="HALT"] { background: rgba(255, 93, 115, .1); border-color: rgba(255, 93, 115, .6); color: #ffb3bd; }
+
+.modeswitch {
+  gap: 3px; padding: 3px; border-radius: 999px;
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--line);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4);
+}
+.modeswitch button { border-radius: 999px; padding: 6px 17px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.modeswitch button:hover { color: var(--ink); }
+.modeswitch button.on {
+  background: var(--grad-gold); color: #17120a; font-weight: 800;
+  box-shadow: 0 4px 14px rgba(240, 180, 41, .35);
+}
+.iconbtn {
+  width: 34px; height: 34px; border-radius: 11px;
+  background: var(--glass); border: 1px solid var(--line); color: var(--ink2); font-size: 15px;
+}
+.iconbtn:hover { background: var(--panel3); color: var(--ink); border-color: var(--line2); transform: translateY(-1px); }
+.iconbtn:active { transform: translateY(0); }
+
+/* ---------- 5) ریل ابزار رسم ---------- */
+#toolcol {
+  gap: 5px; padding: 10px 7px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .03), transparent), var(--panel);
+  border-inline-end: 1px solid var(--line);
+}
+.tool { width: 36px; height: 36px; border-radius: 11px; color: var(--ink2); }
+.tool:hover { background: var(--panel3); color: var(--ink); transform: translateY(-1px); }
+.tool.on { background: var(--grad-blue); color: #fff; box-shadow: 0 6px 16px rgba(61, 109, 250, .4); }
+.tool.danger:hover { background: rgba(255, 93, 115, .14); color: var(--down); }
+.tool svg { width: 18px; height: 18px; }
+.tsep { background: var(--line); margin: 5px 5px; }
+
+/* ---------- 6) چارت، لجند، دکمه‌های شناور، پیام ---------- */
+#chartwrap { background: var(--bg2); }
+#chart { background: #0b101c; }
+body.ocmode #chartwrap, body.pickmode #chartwrap { box-shadow: inset 0 0 0 2px rgba(240, 180, 41, .55); }
+#legend {
+  top: 10px; inset-inline-start: 14px; gap: 13px;
+  padding: 5px 13px; border-radius: 11px;
+  background: rgba(9, 13, 24, .82); backdrop-filter: blur(10px);
+  border: 1px solid var(--line); font-size: 11.5px;
+}
+#legend b { font-weight: 700; }
+#chartMsg { background: rgba(7, 10, 18, .86); backdrop-filter: blur(5px); }
+#chartMsg p { color: var(--ink2); font-size: 13px; }
+#chartMsg.err p { color: var(--down); font-weight: 700; }
+.spinner { border: 3px solid rgba(255, 255, 255, .08); border-top-color: var(--gold); }
+
+.chart-actions { bottom: 56px; inset-inline-end: 18px; gap: 12px; }
+.chart-btn {
+  border-radius: 16px; min-width: 132px; padding: 13px 22px 11px;
+  font-size: 16px; letter-spacing: .7px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
+}
+.chart-btn.up { background: var(--grad-up); color: #03130d; box-shadow: 0 12px 30px rgba(20, 168, 120, .4); }
+.chart-btn.dn { background: var(--grad-down); color: #fff; box-shadow: 0 12px 30px rgba(214, 58, 80, .4); }
+.chart-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.chart-btn:active { transform: translateY(1px); }
+.cb-label { font-weight: 800; }
+.cb-price { font-size: 11.5px; font-weight: 700; opacity: .95; }
+
+/* ---------- 7) بنر صیانت، کارت مربی و درس ---------- */
+#guardbar {
+  gap: 11px; background: rgba(46, 17, 14, .94); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 93, 115, .65); border-radius: 13px;
+  padding: 8px 16px; font-size: 12.5px; color: #ffd9de; box-shadow: var(--sh-2);
+}
+#guardbar[data-code="TARGET"] { background: rgba(9, 42, 32, .94); border-color: rgba(34, 197, 139, .65); color: #c9f4e5; }
+#guardbar[data-code="TILT"] { background: rgba(52, 39, 8, .94); border-color: rgba(240, 180, 41, .65); color: #ffeec2; }
+#coachCard, #mentorCard {
+  background: rgba(13, 18, 32, .97); backdrop-filter: blur(12px);
+  border: 1px solid var(--line2); border-radius: 16px;
+  padding: 12px 14px; box-shadow: var(--sh-3); font-size: 12.5px;
+}
+#coachCard { bottom: 16px; inset-inline-start: 14px; width: min(350px, 88%); }
+#mentorCard {
+  position: absolute; top: 12px; inset-inline-end: 14px; z-index: 7;
+  width: min(370px, 88%); max-height: 62%; overflow-y: auto;
+}
+#mentorCard[hidden] { display: none; }
+.coachhead { gap: 9px; margin-bottom: 7px; }
+.coachhead b { color: var(--gold); font-size: 12.5px; letter-spacing: .1px; }
+.coachrules li { padding: 3px 0; line-height: 1.75; }
+.lessonchip {
+  background: rgba(16, 21, 36, .96); backdrop-filter: blur(8px);
+  border: 1px solid rgba(240, 180, 41, .5); color: #f5d98a;
+  border-radius: 999px; padding: 6px 14px; font-size: 12px; box-shadow: var(--sh-2);
+}
+
+/* ---------- 8) سایدبار: عرض، تب‌ها، پنل‌ها، آکاردئون ---------- */
+#side {
+  width: 320px;
+  background: linear-gradient(180deg, var(--panel), #0d1424);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: -1px 0 0 rgba(0, 0, 0, .45);
+}
+#side::-webkit-scrollbar-track { background: transparent; }
+.sidetabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px; padding: 8px;
+  background: rgba(0, 0, 0, .28);
+  border-bottom: 1px solid var(--line);
+}
+.sidetabs button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; line-height: 1.35;
+  border-radius: 11px; border-bottom: 0 !important;
+  padding: 8px 2px !important; font-size: 11px !important;
+  color: var(--ink2);
+}
+.sidetabs button::before { font-size: 15px; line-height: 1; }
+.sidetabs button[data-tab="backtest"]::before { content: '🎯'; }
+.sidetabs button[data-tab="trade"]::before { content: '📈'; }
+.sidetabs button[data-tab="hist"]::before { content: '📊'; }
+.sidetabs button[data-tab="journal"]::before { content: '📔'; }
+.sidetabs button[data-tab="skills"]::before { content: '💪'; }
+.sidetabs button[data-tab="coach"]::before { content: '🧭'; }
+.sidetabs button[data-tab="academy"]::before { content: '📚'; }
+.sidetabs button[data-tab="ai"]::before { content: '🤖'; }
+.sidetabs button:hover { background: rgba(255, 255, 255, .06); color: var(--ink); transform: translateY(-1px); }
+.sidetabs button.on {
+  background: linear-gradient(180deg, rgba(240, 180, 41, .18), rgba(240, 180, 41, .06));
+  color: var(--gold); font-weight: 800 !important;
+  box-shadow: inset 0 0 0 1px rgba(240, 180, 41, .45);
+}
+.sidetabs button[data-tab="settings"] {
+  box-shadow: inset 0 0 0 1px var(--line2) !important;
+  background: rgba(255, 255, 255, .03) !important;
+  font-size: 15px !important;
+}
+.sidepane { padding: 14px 14px 34px; }
+.sidepane.on { animation: rdFade .24s ease; }
+
+.acc {
+  border: 1px solid var(--line); border-radius: 14px;
+  background: rgba(255, 255, 255, .022); margin-bottom: 10px;
+}
+.acc > summary {
+  padding: 12px 14px; font-size: 12.5px; font-weight: 700; color: var(--ink2);
+}
+.acc > summary:hover { background: rgba(255, 255, 255, .05); color: var(--ink); }
+.acc[open] > summary {
+  color: var(--ink);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent);
+}
+.acc[open] > summary::after { color: var(--gold); font-size: 14px; }
+.accbody { padding: 6px 14px 14px; }
+#side h3 { font-size: 11.5px; color: var(--ink2); letter-spacing: .3px; margin: 14px 0 8px; }
+
+/* ---------- 9) دکمه‌ها: سلسله‌مراتب ---------- */
+.bigbtn {
+  border-radius: 12px; padding: 11px 0;
+  font-size: 13px; font-weight: 800; letter-spacing: .1px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  transition: filter var(--t), transform var(--t), box-shadow var(--t);
+}
+.bigbtn.up { background: var(--grad-up); color: #03130d; box-shadow: 0 6px 18px rgba(15, 156, 111, .35); }
+.bigbtn.down { background: var(--grad-down); color: #fff; box-shadow: 0 6px 18px rgba(214, 58, 80, .35); }
+.bigbtn.gold { background: var(--grad-gold); color: #17120a; box-shadow: 0 6px 18px rgba(238, 174, 28, .4); }
+.bigbtn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.bigbtn:active { transform: translateY(1px); filter: brightness(.97); }
+.bigbtn:disabled { opacity: .5; transform: none; filter: none; box-shadow: none; }
+.accbody > .bigbtn, .sidepane > .bigbtn { width: 100%; }
+
+.ghost {
+  background: rgba(255, 255, 255, .055); border: 1px solid var(--line2);
+  color: var(--ink); font-weight: 600; border-radius: 12px;
+}
+.ghost:hover { background: rgba(255, 255, 255, .11); border-color: rgba(255, 255, 255, .28); color: #fff; }
+.danger-ghost { border-color: rgba(255, 93, 115, .45); color: #ff9aa7; }
+.danger-ghost:hover { background: rgba(255, 93, 115, .14); border-color: rgba(255, 93, 115, .7); color: #ffc2c9; }
+.ghost.slim { border-radius: 10px; }
+.mini {
+  background: var(--panel3); color: var(--ink2); border: none;
+  border-radius: 9px; padding: 4px 12px; font-size: 11.5px; font-weight: 700;
+}
+.mini:hover { background: #2a3455; color: var(--ink); }
+.mini.danger { background: rgba(255, 93, 115, .14); color: #ff8b99; }
+.mini.danger:hover { background: rgba(255, 93, 115, .3); color: #fff; }
+
+/* ---------- 10) فرم‌ها: فیلدها، segmented، واحدِ چسبیده ---------- */
+.orderform label { color: var(--ink2); font-size: 12px; }
+.orderform input[type="number"] { border-radius: 10px; }
+.orderform input[type="range"] { accent-color: var(--gold); }
+.orderbtns { gap: 10px; margin: 8px 0 12px; }
+.flabel { font-weight: 700; color: var(--ink2); }
+.fieldhint { font-size: 11px; }
+.fielderr {
+  border-radius: 10px; font-size: 11.5px;
+  background: rgba(255, 93, 115, .1); border-color: rgba(255, 93, 115, .4); color: #ffb9c2;
+}
+.seg {
+  gap: 4px; padding: 4px; border-radius: 11px;
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--line);
+}
+.seg button { border-radius: 8px; padding: 7px 4px; font-size: 12px; font-weight: 700; color: var(--ink2); }
+.seg button:hover { color: var(--ink); background: rgba(255, 255, 255, .05); }
+.seg button.on {
+  background: var(--panel3); color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), 0 2px 8px rgba(0, 0, 0, .35);
+}
+.dirseg button.on[data-dir="long"] { background: rgba(34, 197, 139, .18); color: #4be0ab; box-shadow: inset 0 0 0 1px rgba(34, 197, 139, .5); }
+.dirseg button.on[data-dir="short"] { background: rgba(255, 93, 115, .16); color: #ff8b99; box-shadow: inset 0 0 0 1px rgba(255, 93, 115, .5); }
+.unitinput input { background: rgba(0, 0, 0, .42); font-size: 13.5px; font-weight: 600; }
+.unitinput input:focus { background: rgba(77, 141, 255, .08); box-shadow: none; }
+.unitinput input.bad { border-color: var(--down); background: rgba(255, 93, 115, .08); }
+.unitinput .unit { background: rgba(255, 255, 255, .07); font-weight: 700; color: var(--ink2); }
+.srcchip {
+  background: rgba(240, 180, 41, .12); border-color: rgba(240, 180, 41, .45);
+  color: #f0cd7f; border-radius: 999px; padding: 3px 4px 3px 10px; font-weight: 700;
+}
+.srcchip .chipx:hover { background: rgba(255, 255, 255, .18); }
+.ocrow { border-radius: 12px; background: rgba(0, 0, 0, .25); font-weight: 600; min-height: 44px; }
+.ocrow:hover { border-color: rgba(240, 180, 41, .5); }
+.ocrow:has(input:checked) { border-color: rgba(240, 180, 41, .8); background: rgba(240, 180, 41, .1); color: #f5d98a; }
+.riskrow { gap: 9px; }
+.riskinfo {
+  border-radius: 12px; background: rgba(77, 141, 255, .06);
+  border-color: rgba(77, 141, 255, .2); padding: 9px 11px; gap: 5px;
+}
+.calcbox {
+  border-radius: 13px; padding: 10px 12px;
+  background: rgba(77, 141, 255, .05); border-color: rgba(77, 141, 255, .2);
+}
+.calchead { color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: .3px; }
+.calcrow { padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+.calcrow > b { font-weight: 800; }
+
+/* ---------- 11) پنل‌ها: آمار، پوزیشن، چت، مهارت، تقویم، تنظیمات ---------- */
+.statgrid { gap: 8px; }
+.statgrid > div {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  border: 1px solid var(--line); border-radius: 13px; padding: 10px 6px;
+  transition: border-color var(--t), transform var(--t);
+}
+.statgrid > div:hover { border-color: var(--line2); transform: translateY(-1px); }
+.statgrid small { font-size: 10.5px; letter-spacing: .2px; }
+.statgrid b { font-size: 15px; font-weight: 800; }
+.poslist, .tradelist { gap: 9px; }
+.poscard, .tradecard { border-radius: 13px; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); }
+.poscard:hover, .tradecard:hover { border-color: var(--line2); box-shadow: var(--sh-1); }
+.posrow { gap: 9px; }
+.posrow.sub { font-size: 11px; }
+
+.eqbox { border-radius: 13px; background: rgba(0, 0, 0, .25); border-color: var(--line); padding: 8px 10px; margin: 9px 0; }
+.brkhead select { background: rgba(0, 0, 0, .35); border-radius: 8px; }
+.brkrow { border-bottom: 1px dashed var(--line); font-size: 12.5px; padding: 5px 2px; }
+.streakrow { border-bottom: 1px dashed var(--line); font-size: 12.5px; }
+.streakrow b { font-size: 12.5px; }
+.planprog { border-radius: 999px; background: rgba(255, 255, 255, .08); }
+.planprog div { background: linear-gradient(90deg, #12a877, #f0b429); }
+
+.chatmsgs { gap: 8px; }
+.chatmsg { border-radius: 14px; padding: 8px 12px; font-size: 12.5px; line-height: 1.85; }
+.chatmsg.user {
+  background: var(--grad-blue); color: #fff;
+  box-shadow: 0 4px 14px rgba(61, 109, 250, .35);
+  border-end-start-radius: 4px;
+}
+.chatmsg.ai { background: var(--panel2); border: 1px solid var(--line); border-end-end-radius: 4px; }
+.chatrow { gap: 7px; }
+.aiout { font-size: 12.5px; }
+.aisrc { color: var(--gold); font-weight: 700; }
+
+.skaxis { border-color: var(--line); border-radius: 11px; background: rgba(255, 255, 255, .025); padding: 7px 9px; }
+.skbar { height: 5px; background: rgba(255, 255, 255, .07); border-radius: 999px; }
+.skbar > div { background: linear-gradient(90deg, #12a877, #2ee6a2); border-radius: 999px; }
+.sktier { border-top-color: var(--line); }
+.skworst a { color: var(--down); }
+
+.calcell { border-radius: 7px; background: rgba(255, 255, 255, .05); }
+.calcell.done { background: rgba(34, 197, 139, .32); }
+.calcell.today { outline: 1.5px solid var(--gold); }
+.calgrid b { color: rgba(190, 200, 220, .65); }
+.moodbtn { border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line2); }
+.moodbtn:hover { background: rgba(255, 255, 255, .1); }
+.moodbtn.on { outline: 2px solid var(--gold); background: rgba(240, 180, 41, .15); }
+
+.lesson { border-color: var(--line); border-radius: 13px; background: rgba(255, 255, 255, .02); }
+.lesson summary { padding: 10px 13px; font-size: 12.5px; }
+.lessonbody { padding: 4px 13px 12px; }
+.planpre { border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid var(--line); }
+.setgroup { border-color: var(--line); border-radius: 14px; background: rgba(255, 255, 255, .02); padding: 6px 14px 12px; }
+.setgroup h3 { color: var(--gold); }
+.row2 { gap: 9px; }
+.reviewmini { border-color: var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.cert { border-color: rgba(240, 180, 41, .55); border-radius: 14px; background: linear-gradient(135deg, rgba(240, 180, 41, .12), rgba(240, 180, 41, .03)); }
+
+/* ---------- 12) آزمایشگاه بک‌تست: کارت شروع، نوار زنده، فیلترها ---------- */
+.btcard {
+  position: relative; overflow: hidden;
+  border-radius: 17px; padding: 14px 15px 15px; margin-bottom: 14px;
+  background:
+    linear-gradient(160deg, rgba(240, 180, 41, .12), rgba(255, 255, 255, .02) 55%),
+    var(--panel);
+  border: 1px solid rgba(240, 180, 41, .32);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, .6);
+}
+.btcard::before {
+  content: ''; position: absolute; top: 0; inset-inline: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(240, 180, 41, .85), transparent);
+}
+.btcard h3 { color: var(--gold); font-size: 13.5px; margin-bottom: 11px; letter-spacing: .2px; }
+.btgrid { gap: 9px 10px; margin-bottom: 9px; }
+.btgrid label { font-size: 11px; font-weight: 700; color: var(--ink2); }
+.btgrid label > span { margin-bottom: 4px; }
+.btgrid input, .btgrid select, .btcard .btfield input {
+  background: rgba(0, 0, 0, .4); border: 1px solid var(--line2);
+  border-radius: 10px; padding: 7px 9px; font-size: 12.5px;
+}
+.btgrid input:focus, .btgrid select:focus {
+  border-color: var(--focus); box-shadow: 0 0 0 3px rgba(77, 141, 255, .18);
+}
+.btpresets { gap: 5px; margin: -2px 0 9px; }
+.btpresets .mini {
+  border-radius: 999px; padding: 4px 12px; font-size: 11px;
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--line2);
+}
+.btpresets .mini:hover { border-color: rgba(240, 180, 41, .5); color: var(--gold); }
+.btpresets .mini.on {
+  background: rgba(240, 180, 41, .22); border-color: rgba(240, 180, 41, .7);
+  color: #ffd76a; font-weight: 800; box-shadow: 0 0 12px rgba(240, 180, 41, .15);
+}
+.btcard .btfield { margin-bottom: 9px; }
+.btcard .row2 { margin-top: 7px; }
+
+.btlive {
+  border-radius: 15px; padding: 11px 13px; margin-bottom: 10px;
+  background: linear-gradient(135deg, rgba(34, 197, 139, .12), rgba(34, 197, 139, .04));
+  border: 1px solid rgba(34, 197, 139, .42);
+  box-shadow: 0 6px 20px rgba(34, 197, 139, .1);
+}
+.btlive-head { font-size: 12.5px; font-weight: 800; color: #4be0ab; gap: 8px; margin-bottom: 8px; }
+.live-dot { background: #22c58b; box-shadow: 0 0 0 3px rgba(34, 197, 139, .25); }
+.btlive-grid b { font-size: 12.5px; font-weight: 800; }
+.btlive-grid small { font-size: 10px; letter-spacing: .1px; }
+
+.btctrls { gap: 8px; margin: 10px 0 6px; }
+.btctrls .bigbtn, .btctrls .ghost {
+  min-height: 40px; padding: 9px 12px; font-size: 12.5px; border-radius: 12px;
+}
+#btStatus { font-size: 11.5px; }
+.btform {
+  border-radius: 15px; background: rgba(0, 0, 0, .25);
+  border-color: var(--line); padding: 10px 12px; margin: 10px 0;
+}
+.btfield > span { font-weight: 700; }
+.btfield input[type="text"], .btfield textarea {
+  background: rgba(0, 0, 0, .4); border: 1px solid var(--line2);
+  border-radius: 11px; font-size: 12.5px;
+}
+
+h3.btlisthead {
+  display: flex; align-items: center; gap: 8px;
+  margin: 16px 0 6px; padding-bottom: 8px;
+  font-size: 13px; color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+#btCount {
+  background: rgba(77, 141, 255, .14); border: 1px solid rgba(77, 141, 255, .35);
+  color: #9dbfff; border-radius: 999px; padding: 1px 9px;
+  font-size: 11px; font-weight: 700;
+}
+#btVisCount { font-size: 10.5px; }
+.btfilters { gap: 7px; margin: 9px 0 4px; }
+.btfilters input, .btfilters select {
+  background: rgba(0, 0, 0, .35); border-radius: 10px;
+  padding: 6px 9px; font-size: 11.5px;
+}
+.btqrow { gap: 7px; margin: 5px 0 6px; }
+
+/* ---------- 13) تاریخچهٔ کارت‌ها، مقایسه، جدول‌ها، گزارش ---------- */
+.btcards { gap: 10px; margin: 7px 0; }
+.btempty { padding: 18px 6px; color: var(--muted); }
+.btitem {
+  position: relative;
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  border: 1px solid var(--line); border-radius: 15px;
+  padding: 11px 13px;
+  transition: border-color var(--t), transform var(--t), box-shadow var(--t);
+}
+.btitem:hover { transform: translateY(-2px); box-shadow: var(--sh-2); border-color: var(--line2); }
+.btitem.sel {
+  border-color: rgba(240, 180, 41, .7);
+  background: linear-gradient(180deg, rgba(240, 180, 41, .09), rgba(22, 29, 49, .92));
+  box-shadow: 0 6px 20px rgba(240, 180, 41, .12);
+}
+.btitem.empty { opacity: .88; }
+.bti-title b { font-size: 13px; font-weight: 800; line-height: 1.5; }
+.bti-title small { font-size: 11px; color: var(--muted); }
+.bti-actions .mini { padding: 3px 8px; font-size: 11px; }
+.bti-meta { gap: 5px 14px; margin: 7px 0 6px; font-size: 11px; }
+.bti-meta .bti-cont { color: var(--gold); font-weight: 700; }
+.bti-cell {
+  background: rgba(0, 0, 0, .3); border: 1px solid var(--line);
+  border-radius: 11px; padding: 5px 6px;
+}
+.bti-cell small { font-size: 9.5px; letter-spacing: .1px; }
+.bti-cell b { font-size: 12.5px; font-weight: 800; }
+.bti-sparksvg { border-radius: 8px; background: rgba(0, 0, 0, .22); }
+.bti-nocurve { font-size: 10.5px; padding: 8px 0; }
+.bti-tag {
+  background: rgba(77, 141, 255, .1); border: 1px solid rgba(77, 141, 255, .3);
+  color: #9dbfff; border-radius: 999px; padding: 2px 9px; font-size: 10.5px;
+}
+.bti-warn { color: var(--gold); font-weight: 700; }
+.bti-note { border-top: 1px dashed var(--line2); font-size: 11.5px; }
+.bti-pick input[type="checkbox"] { width: 17px; height: 17px; }
+
+#btCompareBar {
+  position: sticky; bottom: 0; z-index: 3; margin-top: 9px;
+  background: rgba(13, 19, 35, .94); backdrop-filter: blur(10px);
+  border: 1px solid var(--line2); border-radius: 13px;
+  padding: 8px 10px; box-shadow: 0 -8px 24px rgba(0, 0, 0, .4);
+}
+#btCompareBar .bigbtn { padding: 9px 26px; }
+#btCompare {
+  border: 1px solid var(--line); border-radius: 15px;
+  background: rgba(255, 255, 255, .025); padding: 10px 12px; margin: 9px 0;
+}
+#btCompare > h3 { color: var(--gold); font-size: 12.5px; }
+.btcmp-h { color: var(--gold); font-weight: 800; font-size: 12px; margin: 12px 0 5px; }
+.btcmpbar { margin: 9px 0; gap: 9px; }
+.btcmpbar .bigbtn { padding: 9px 26px; border-radius: 12px; }
+.btbar-row, .btrd-row { font-size: 11px; }
+.btbar-track, .btrd-track { background: rgba(0, 0, 0, .35); }
+.btbl .btbest { color: var(--up); font-weight: 800; }
+
+.tblwrap {
+  overflow-x: auto; margin: 7px 0;
+  border: 1px solid var(--line); border-radius: 13px; background: rgba(0, 0, 0, .2);
+}
+.btbl { font-size: 11.5px; }
+.btbl th, .tblwrap .btbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.btbl thead th {
+  background: var(--panel2); color: var(--ink2);
+  font-weight: 700; font-size: 11px; border-bottom: 1px solid var(--line2);
+}
+.btbl tbody tr { transition: background var(--t); }
+.btbl tbody tr:hover { background: rgba(255, 255, 255, .04); }
+.btbl input[type="checkbox"] { width: 17px; height: 17px; }
+
+.btgrid-stats { gap: 7px; margin: 9px 0; }
+.btgrid-stats > div {
+  border-radius: 13px; padding: 8px 5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent);
+}
+.btgrid-stats small { font-size: 10px; }
+.btgrid-stats b { font-size: 13.5px; font-weight: 800; }
+
+.btrd-track i, .btbar-track i { border-radius: 999px; }
+
+/* ---------- 14) نوار ریپلی (قلبِ بک‌تست) ---------- */
+#replaybar {
+  gap: 13px; padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .04), transparent), #0e1424;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 26px -20px rgba(0, 0, 0, .9);
+}
+.transport { gap: 5px; }
+.rp {
+  height: 33px; min-width: 37px; border-radius: 10px;
+  background: var(--glass); border: 1px solid var(--line);
+  color: var(--ink); font-weight: 700; font-size: 12px;
+}
+.rp:hover { background: var(--panel3); border-color: var(--line2); transform: translateY(-1px); }
+.rp:active { transform: translateY(0); }
+.rp.play, #rpPlay {
+  background: linear-gradient(180deg, #ffd15e, #eeae1c); color: #17120a;
+  border: none; box-shadow: 0 5px 16px rgba(238, 174, 28, .4); font-size: 15px;
+}
+.rp.play:hover, #rpPlay:hover { filter: brightness(1.08); }
+.rp.random { background: rgba(240, 180, 41, .1); border-color: rgba(240, 180, 41, .45); color: #f0cd7f; font-weight: 800; }
+.rp.random:hover { background: rgba(240, 180, 41, .2); }
+.rpgroup { gap: 8px; color: var(--ink2); font-size: 11.5px; font-weight: 600; }
+.rpgroup select, .rpgroup input { font-size: 11.5px; padding: 4px 8px; }
+.rpgroup.offset input[type="range"] { accent-color: var(--gold); }
+.rpgroup.datejump input { border-radius: 9px; }
+.progress { min-width: 180px; height: 26px; }
+.progress::before {
+  height: 6px; background: rgba(0, 0, 0, .45);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6);
+}
+#progFill {
+  height: 6px;
+  background: linear-gradient(90deg, #dd9f14, #ffd76a);
+  box-shadow: 0 0 12px rgba(240, 180, 41, .55);
+}
+#progText { font-weight: 700; font-size: 10.5px; }
+.clock {
+  background: var(--glass); border: 1px solid var(--line);
+  padding: 4px 11px; border-radius: 9px;
+  font-weight: 700; color: var(--ink2);
+}
+.rpsession {
+  background: rgba(240, 180, 41, .12); border-color: rgba(240, 180, 41, .5);
+  color: #f0cd7f; font-weight: 800; border-radius: 999px; padding: 3px 10px;
+}
+.rpsess {
+  background: rgba(34, 197, 139, .12); border-color: rgba(34, 197, 139, .5);
+  border-radius: 999px; padding: 3px 6px 3px 11px; font-weight: 700;
+}
+.rpsess:hover { background: rgba(34, 197, 139, .22); border-color: rgba(34, 197, 139, .75); }
+.rpsess-dot { background: #22c58b; box-shadow: 0 0 0 3px rgba(34, 197, 139, .22); }
+
+/* ---------- 15) مودال، توست، صفحات تمام‌صفحه ---------- */
+#modal { background: rgba(4, 7, 13, .72); backdrop-filter: blur(7px); }
+.mbox {
+  width: min(500px, 92vw);
+  border-radius: 19px; padding: 20px 22px;
+  background: linear-gradient(180deg, var(--panel3), var(--panel));
+  border: 1px solid var(--line2); box-shadow: var(--sh-3);
+  animation: rdPop .18s cubic-bezier(.2, .8, .3, 1);
+}
+.mbox h3 { font-size: 15px; margin-bottom: 12px; }
+.mrow { font-size: 12.5px; color: var(--ink2); }
+.mbtns { gap: 9px; margin-top: 16px; }
+.mbtns .bigbtn { padding: 10px 14px; }
+.helpgrid > div { grid-template-columns: 126px 1fr; }
+.helpgrid b { color: var(--gold); font-size: 11.5px; }
+.helpgrid span { color: var(--ink2); font-size: 12px; }
+
+#toast {
+  bottom: 74px; padding: 10px 20px; border-radius: 13px;
+  background: linear-gradient(180deg, var(--panel3), var(--panel2));
+  border: 1px solid var(--line2); box-shadow: var(--sh-2);
+  font-size: 12.5px; font-weight: 700;
+  animation: rdToast .28s cubic-bezier(.2, .8, .3, 1);
+}
+
+#settingsPage, #btReport { background: var(--bg); }
+.sphead {
+  gap: 14px; padding: 13px 22px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .04), transparent), var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .5);
+}
+.sptitle { gap: 12px; }
+.sptitle h2 { font-size: 16.5px; font-weight: 800; }
+.sphead .bigbtn { padding: 10px 28px; border-radius: 12px; }
+.spbody { padding: 18px 24px 64px; max-width: 920px; }
+.setrow {
+  padding: 9px 0 3px; font-size: 12.5px;
+  border-bottom: 1px dashed var(--line);
+}
+.setrow input[type="number"], .setrow input[type="text"] {
+  width: 114px; background: rgba(0, 0, 0, .4);
+  border-radius: 9px; padding: 5px 9px;
+}
+.setrow select { background: rgba(0, 0, 0, .4); border-radius: 9px; padding: 4px 7px; }
+
+/* ---------- 16) اورلی حالت حدس ---------- */
+#guessOverlay {
+  background: linear-gradient(180deg, rgba(10, 14, 25, .9) 0%, rgba(10, 14, 25, 0) 20%,
+    rgba(10, 14, 25, 0) 70%, rgba(10, 14, 25, .94) 100%);
+}
+.gtop { gap: 11px; padding: 11px 16px; }
+.gbadge {
+  background: rgba(240, 180, 41, .14); border-color: rgba(240, 180, 41, .45);
+  color: #f0cd7f; border-radius: 999px; padding: 5px 14px; font-weight: 700;
+}
+.gdate { color: var(--ink2); font-weight: 700; }
+.gctl { color: var(--ink2); font-weight: 600; }
+.gbottom { gap: 14px; padding: 16px; }
+.guess {
+  border-radius: 15px; padding: 13px 36px;
+  font-size: 15.5px; font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, .15);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  transition: filter var(--t), transform var(--t);
+}
+.guess:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+.guess:active:not(:disabled) { transform: translateY(1px); }
+.guess.up { background: var(--grad-up); color: #03130d; }
+.guess.down { background: var(--grad-down); color: #fff; }
+.guess.gold { background: var(--grad-gold); color: #17120a; }
+.gmsg { color: var(--ink2); font-size: 12.5px; padding: 0 14px 12px; }
+
+/* ---------- 17) انیمیشن‌ها ---------- */
+@keyframes rdFade {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rdPop {
+  from { opacity: 0; transform: scale(.96) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rdToast {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ---------- 18) دسترس‌پذیری ---------- */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; box-shadow: var(--ring);
+}
+
+/* ---------- 19) واکنش‌گرایی ---------- */
+@media (max-width: 1100px) {
+  #side { width: 300px; }
+}
+@media (max-width: 900px) {
+  #side { width: min(88vw, 330px); box-shadow: -16px 0 44px rgba(0, 0, 0, .55); }
+  #layout.side-hidden #side { width: min(88vw, 330px); }
+  #topbar { padding: 8px 10px; gap: 8px; }
+  .tbz-stats, .tbz-actions {
+    border-inline-start: 0; padding-inline-start: 0; margin-inline-start: 0;
+  }
+  .spbody { padding: 16px 16px 60px; }
+}
+@media (max-width: 640px) {
+  body { font-size: 13px; }
+  #toolcol {
+    gap: 4px; padding: 5px; border-radius: 13px;
+    background: rgba(14, 20, 36, .95); backdrop-filter: blur(10px);
+    border: 1px solid var(--line2);
+  }
+  .tool { width: 31px; height: 31px; border-radius: 9px; }
+  .sidetabs { gap: 4px; padding: 7px; }
+  .sidetabs button { padding: 7px 1px !important; font-size: 10.5px !important; }
+  .sidetabs button::before { font-size: 14px; }
+  .sidepane { padding: 12px 12px 30px; }
+  .chart-actions { bottom: 70px; inset-inline-end: 10px; gap: 9px; }
+  .chart-btn { min-width: 104px; padding: 10px 14px 8px; font-size: 13.5px; border-radius: 13px; }
+  #bigPrice { font-size: 16.5px; }
+  .quotebox { padding: 4px 10px; }
+  .chip { padding: 5px 11px; font-size: 11.5px; }
+  .modeswitch button { padding: 5px 12px; font-size: 11.5px; }
+  .btcard { padding: 12px 12px 13px; border-radius: 15px; }
+  .mbox { padding: 18px; }
+  .sphead { padding: 11px 14px; }
+  .sphead .bigbtn { padding: 9px 16px; }
+  .spbody { padding: 14px 14px 56px; }
+  .sptitle h2 { font-size: 14.5px; }
+  .progress { min-width: 120px; }
+  .guess { padding: 12px 24px; font-size: 14px; }
+}
+@media (min-width: 1400px) {
+  #side { width: 344px; }
+  #bigPrice { font-size: 19.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidepane.on, .mbox, #toast { animation: none !important; }
+  .tool:hover, .chip:hover, .iconbtn:hover, .bigbtn:hover, .ghost:hover,
+  .btitem:hover, .rp:hover, .statgrid > div:hover, .guess:hover,
+  .chart-btn:hover, .sidetabs button:hover { transform: none !important; }
+}
+
+
+
+
+
+
+
+
+
+/* ----------20) حالت خلوت: دکمهٔ اصلی بک‌تست + پاپ‌آپ‌ها ---------- */
+#btnBtToggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 16px; border: none; border-radius: 999px;
+  font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  background: var(--grad-gold); color: #17120a;
+  box-shadow: 0 5px 16px rgba(238, 174, 28, .35);
+  transition: filter var(--t), transform var(--t), box-shadow var(--t);
+  white-space: nowrap;
+}
+#btnBtToggle:hover { filter: brightness(1.07); transform: translateY(-1px); }
+#btnBtToggle:active { transform: translateY(1px); filter: brightness(.97); }
+#btnBtToggle.on {
+  background: var(--grad-down); color: #fff;
+  box-shadow: 0 5px 16px rgba(214, 58, 80, .4);
+  animation: btpulse 1.8s ease-in-out infinite;
+}
+@keyframes btpulse {
+  0%, 100% { box-shadow: 0 5px 16px rgba(214, 58, 80, .4); }
+  50% { box-shadow: 0 5px 24px rgba(214, 58, 80, .7); }
+}
+
+/* لایهٔ پاپ‌آپ: شروع بک‌تست و فرم پایان سشن */
+.popoverlay {
+  position: fixed; inset: 0; z-index: 56;
+  background: rgba(4, 7, 13, .72); backdrop-filter: blur(7px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 8vh 16px 24px; overflow-y: auto;
+  animation: rdFade .16s ease;
+}
+.popoverlay[hidden] { display: none; }
+.popcard {
+  width: min(460px, 100%);
+  margin: auto;
+  animation: rdPop .2s cubic-bezier(.2, .8, .3, 1);
+}
+.btcard.popcard { margin-bottom: 0; }
+.popcard.btform { margin: auto; }
+.poptitle { font-size: 14px; color: var(--gold); margin: 0 0 10px; }
+.popcard .btfield { margin-bottom: 10px; }
+.popcard .btfield input, .popcard .btfield textarea { width: 100%; }
+.popcard .row2 { margin-top: 4px; }
+.popcard .row2 .bigbtn { flex: 1; }
+.popcard .ghost.slim { margin-top: 8px; }
+.popcard .ghost.danger-ghost { margin-top: 8px; }
+
+/* تب تاریخچه: فاصلهٔ بالای فهرست کارت‌ها */
+#tab-btview .btlisthead { margin-top: 4px; }
+
+@media (max-width: 640px) {
+  #btnBtToggle { padding: 6px 12px; font-size: 11.5px; }
+  .popoverlay { padding: 5vh 10px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popoverlay, .popcard { animation: none !important; }
+  #btnBtToggle.on { animation: none !important; }
+}
+
+
+/* ---------- 20) بخش مدیریت داده و چارت‌ها در تنظیمات ---------- */
+.dmgroup .hint { margin: 2px 0 10px; opacity: .75; }
+.dmhealth { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.dmchipstat {
+  background: rgba(0,0,0,.35); border: 1px solid var(--line);
+  border-radius: 999px; padding: 3px 10px; font-size: 11.5px; opacity: .95;
+}
+.dmsymtbl { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 10px; }
+.dmsymrow {
+  display: grid; grid-template-columns: 1.6fr 1.2fr 1.3fr auto;
+  gap: 8px; align-items: center; padding: 6px 8px;
+  border-bottom: 1px dashed var(--line); font-size: 12.5px;
+}
+.dmsymrow.dmhead { font-size: 11px; opacity: .6; border-bottom: 1px solid var(--line); }
+.dmsymrow .num { font-size: 12px; }
+.dmsymrow .mini { padding: 3px 10px; }
+.dmstale {
+  margin-right: 6px; color: #ffb46b; border: 1px solid rgba(255,180,107,.4);
+  border-radius: 999px; padding: 0 7px; font-size: 10.5px;
+}
+.dmbtnrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+.dmbtnrow .mini, .dmbtnrow .ghost { flex: 1; min-width: 110px; }
+.dmcatalog h4, .dmproxy h4 { font-size: 13px; margin: 14px 0 6px; color: var(--gold); }
+.dmcatchip { margin: 8px 0; }
+.dmcatchip > b { display: block; font-size: 12px; opacity: .8; margin-bottom: 5px; }
+.dmchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dmchip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: rgba(0,0,0,.35); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; user-select: none;
+}
+.dmchip:hover { border-color: rgba(255,196,87,.55); }
+.dmchip input { accent-color: var(--gold); margin: 0; }
+.dmchip.dmhave { opacity: .45; cursor: default; }
+.dmchip.dmhave small { font-size: 10px; opacity: .8; }
+.dmproxy .dmpxrow { display: flex; gap: 8px; align-items: center; }
+.dmproxy input {
+  flex: 1; background: rgba(0,0,0,.4); color: inherit; border: 1px solid var(--line);
+  border-radius: 9px; padding: 6px 10px; font-size: 12.5px; direction: ltr; text-align: left;
+}
+.dmstatus {
+  margin-top: 12px; min-height: 18px; padding: 8px 10px;
+  background: rgba(0,0,0,.3); border-radius: 9px;
+  border: 1px dashed var(--line);
+}
+.dmstatus:empty { display: none; }
