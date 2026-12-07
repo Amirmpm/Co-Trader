@@ -55,15 +55,11 @@ const DataStore = {
   },
 
   async fetchGz(url) {
-    // اگر مسیر .gz بود، از روت /api/raw می‌خوانیم (URL بی‌پسوند):
-    // مدیریت‌های دانلود (IDM) درخواست‌های مستقیم *.gz مرورگر را می‌ربایند و بدنهٔ خالی برمی‌گردد
-    let fetchUrl = url, isGz = url.endsWith('.gz');
-    if (isGz) {
-      const base = url.split('/').pop().replace(/\.json\.gz$/, '');
-      fetchUrl = '/api/raw/' + base;
-    }
-    const resp = await fetch(fetchUrl);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ← ' + fetchUrl);
+    // Static hosting serves the original .gz asset; decompression happens locally.
+    // Market-data requests never depend on a server endpoint.
+    const isGz = url.endsWith('.gz');
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ← ' + url);
     const buf = await resp.arrayBuffer();
     let text;
     if (isGz) {

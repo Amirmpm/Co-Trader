@@ -154,3 +154,13 @@ trader-replay/
 - همهٔ محاسبات تحلیلی (خطاها، مهارت‌ها، پراپ، مونت‌کارلو) توابع خالص و تست‌شده‌اند: `npm test`
 - ظاهر در دو لایه است: `css/style.css` (پایه + v3) و `css/redesign.css` (بازطراحی v4) که بعد از آن لینک شده و **فقط با CSS** روی همه‌چیز می‌نشیند — هیچ شناسه/کلاسی جابه‌جا نشده و ۲۸ ID و ۱۶۲ کلاسِ آن با HTML/JS راستی‌آزمایی شده‌اند
 - سرور فقط روی 127.0.0.1 می‌شنود؛ اندپوینت‌های مخرب توکن تأیید و اعتبارسنجی نام نماد دارند
+
+## Static / PWA deployment and current checkout notes
+
+The application can be hosted as static files on Cloudflare Pages; normal production use does not require a Pages Function, Worker, project API, or server-side user-data store. The local Python server and `admin.html` remain developer utilities. Their data-update controls and server-side counters/backups are restricted to `localhost`. AI calls are opt-in and use a provider URL configured by the user.
+
+Installability/offline shell files are `manifest.webmanifest`, `service-worker.js`, and `icons/icon.svg`. The service worker precaches the application shell and serves an offline fallback; static data files are cached after a successful same-origin request. Journal/trades/preferences continue to use the application's current browser storage. This release does not yet migrate user records to IndexedDB.
+
+**Important:** the current Git checkout does not contain a tracked `data/` directory, despite the historical dataset descriptions elsewhere in this README. A clean Pages deployment therefore cannot be assumed to include any market history or scenario files. Prepare and validate static data assets with the retained local Python tools, publish the manifest plus its referenced gzip assets under `data/`, and check each file is below the Pages' 25 MiB asset cap. See [`docs/architecture-and-audit.md`](docs/architecture-and-audit.md) for the audit, static deployment steps, verified limits, and outstanding validation.
+
+The application static shell does not generate Pages Functions or Worker code. Cloudflare Pages limits (checked 2026-12-07): 20,000 files on Free or 100,000 on paid plans (paid-plan increase requires the documented environment setting), and 25 MiB maximum per asset. Reference: https://developers.cloudflare.com/pages/platform/limits/.

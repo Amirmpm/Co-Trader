@@ -4,6 +4,6 @@
   "private": true,
   "description": "Bar-replay trading simulator with real market data (local, offline)",
   "scripts": {
-    "test": "node test/trade.test.js && node test/guess.test.js && node test/oneclick.test.js && node test/order-form.test.js && node test/companion.test.js && node test/upgrade.test.js && node test/sessions.test.js && node test/backtest-lab.test.js && node test/chart-anon.test.js && node test/data-mgmt.test.js"
+    "test": "node test/trade.test.js && node test/guess.test.js && node test/oneclick.test.js && node test/order-form.test.js && node test/companion.test.js && node test/upgrade.test.js && node test/sessions.test.js && node test/backtest-lab.test.js && node test/chart-anon.test.js && node test/data-mgmt.test.js && node test/static-shell.test.js"
   }
 }
