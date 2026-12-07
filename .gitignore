@@ -1,0 +1,14 @@
+# --- runtime artifacts (created by the app / downloader) ---
+data/backups/
+data/_download_log.txt
+data/_tmp_*
+data/config.json
+
+# --- OS / editor junk ---
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+*.log
+nohup.out
+tmp/
