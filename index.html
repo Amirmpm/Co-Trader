@@ -2,17 +2,21 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#111827">
 <meta name="description" content="Local-first market replay and trading practice platform.">
 <link rel="manifest" href="/manifest.webmanifest">
 <title>کوتریدر — شبیه‌ساز معامله با دادهٔ واقعی</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preload" href="/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/redesign.css">
+<link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
+<a class="skip-link" href="#chartwrap">Skip to chart</a>
 
 <header id="topbar">
   <div class="brand" title="کوتریدر">
@@ -55,13 +59,23 @@
   <button id="btnBtToggle" class="btbtn" data-i18n="btsStart" data-i18n-title="btnBtToggleTip">▶ شروع بک‌تست</button>
 
   <div class="tbzone tbz-actions">
-  <div class="modeswitch" role="tablist">
+  <select id="workspaceSelect" data-i18n-title="layout.label" aria-label="Workspace layout" title="Workspace layout">
+    <option value="trading" data-i18n="layout.trading">فضای معاملاتی</option>
+    <option value="analysis" data-i18n="layout.analysis">تحلیل</option>
+    <option value="learning" data-i18n="layout.learning">یادگیری</option>
+  </select>
+  <button type="button" class="iconbtn" id="themeButton" aria-label="Change theme" title="Theme: dark. Click to change.">◑</button>
+  <button type="button" class="iconbtn" id="commandButton" aria-label="Open command palette" title="Commands (Ctrl/Cmd+K)">⌕</button>
+  <div class="modeswitch" role="group" aria-label="Replay mode">
     <button id="modeTrade" class="on" data-i18n="modeTrade">معامله</button>
     <button id="modeGuess" data-i18n="modeGuess">حدس</button>
   </div>
 
-  <button class="iconbtn" id="btnSide" data-i18n-title="btnSideTip">▦</button>
-  <button class="iconbtn" id="btnSettingsTab" data-i18n-title="btnSettingsTip">⚙</button>
+  <button class="iconbtn" id="btnSide" data-i18n-title="btnSideTip" aria-label="Toggle side panel">▦</button>
+  <button class="iconbtn" id="btnHelp" data-i18n-title="helpTitle" aria-label="Help and onboarding">?</button>
+  <button class="iconbtn" id="btnInstall" aria-label="Install Co-Trader" title="Install app" hidden>⇩</button>
+  <span class="offline-chip" id="offlineChip" role="status" hidden></span>
+  <button class="iconbtn" id="btnSettingsTab" data-i18n-title="btnSettingsTip" aria-label="Settings">⚙</button>
   </div><!-- /tbz-actions -->
 </header>
 
@@ -82,7 +96,8 @@
   </nav>
 
   <div id="chartwrap">
-    <canvas id="chart"></canvas>
+    <canvas id="chart" tabindex="0" role="img" aria-label="Historical price chart" aria-describedby="chartReadout"></canvas>
+    <p id="chartReadout" class="sr-only" aria-live="polite"></p>
     <div id="legend" hidden></div>
 
     <!-- بنر محدودیت روزانه (dismissible) -->
@@ -119,19 +134,29 @@
     <div id="chartMsg" hidden><div class="spinner"></div><p id="chartMsgText" data-i18n="loading">در حال بارگذاری…</p></div>
   </div>
 
-  <aside id="side">
-    <div class="sidetabs">
-      <button data-tab="backtest" class="on" data-i18n="tab.backtest" data-i18n-title="tab.backtest">بکتست</button>
-      <button data-tab="trade" data-i18n="tab.trade" data-i18n-title="tab.trade">معامله</button>
-      <button data-tab="btview" data-i18n="tab.btview" data-i18n-title="tab.btview">تاریخچه</button>
-      </div>
+  <div id="panelResizer" role="separator" aria-label="Resize side panel" aria-orientation="vertical" tabindex="0"></div>
 
-    <section id="tab-backtest" class="sidepane on">
+  <aside id="side" aria-label="Trading workspace panels">
+    <nav class="sidetabs" role="tablist" aria-label="Workspace sections">
+      <button id="tabbtn-backtest" data-tab="backtest" class="on" role="tab" aria-selected="true" aria-controls="tab-backtest" data-i18n="tab.backtest" data-i18n-title="tab.backtest">بکتست</button>
+      <button id="tabbtn-trade" data-tab="trade" role="tab" aria-selected="false" aria-controls="tab-trade" data-i18n="tab.trade" data-i18n-title="tab.trade">معامله</button>
+      <button id="tabbtn-btview" data-tab="btview" role="tab" aria-selected="false" aria-controls="tab-btview" data-i18n="tab.btview" data-i18n-title="tab.btview">تاریخچه</button>
+      <button id="tabbtn-journal" data-tab="journal" role="tab" aria-selected="false" aria-controls="tab-journal" data-i18n="tab.journal" data-i18n-title="tab.journal">دفترچه</button>
+      <button id="tabbtn-skills" data-tab="skills" role="tab" aria-selected="false" aria-controls="tab-skills" data-i18n="tab.skills" data-i18n-title="tab.skills">مهارت</button>
+      <button id="tabbtn-academy" data-tab="academy" role="tab" aria-selected="false" aria-controls="tab-academy" data-i18n="tab.academy" data-i18n-title="tab.academy">آموزش</button>
+      <button id="tabbtn-ai" data-tab="ai" role="tab" aria-selected="false" aria-controls="tab-ai" data-i18n="tab.ai" data-i18n-title="tab.ai">تحلیل</button>
+      <button id="tabbtn-coach" data-tab="coach" role="tab" aria-selected="false" aria-controls="tab-coach" data-i18n="tab.coach" data-i18n-title="tab.coach">مربی</button>
+      <button id="tabbtn-mentor" data-tab="mentor" role="tab" aria-selected="false" aria-controls="tab-mentor" data-i18n-title="tab.mentor">مکالمه</button>
+      <button id="tabbtn-prop" data-tab="prop" role="tab" aria-selected="false" aria-controls="tab-prop" data-i18n-title="tab.prop">چالش</button>
+      </nav>
+
+    <section id="tab-backtest" class="sidepane on" role="tabpanel" aria-labelledby="tabbtn-backtest">
       <!-- کارت شروع در پاپ‌آپ #btStartPop (دکمهٔ ▶ بک‌تست نوار بالا) قرار دارد -->
 
       <!-- ۲) سشن در جریان: آمار زنده -->
       <div class="btlive" id="btLive" hidden></div>
       <p id="btStatus" class="hint"></p>
+      <div id="btScope"></div>
     </section>
 
     <section id="tab-trade" class="sidepane">
@@ -159,7 +184,7 @@
             <!-- ۱) جهت معامله — پیش‌نمایش و اعتبارسنجی حد ضرر بر اساس همین جهت است -->
             <div class="field">
               <span class="flabel" data-i18n="dirLabel">جهت معامله</span>
-              <div class="seg dirseg" id="dirSeg" role="tablist">
+              <div class="seg dirseg" id="dirSeg" role="group" aria-label="Trade direction">
                 <button type="button" data-dir="long" class="on"><span data-i18n="dirLong">▲ لانگ</span></button>
                 <button type="button" data-dir="short"><span data-i18n="dirShort">▼ شورت</span></button>
               </div>
@@ -168,7 +193,7 @@
             <!-- ۲) حد ضرر: کلیک روی چارت (مثل حالت حدس) یا واحد دستی + پیش‌نمایش زنده -->
             <div class="field">
               <div class="flabel"><span data-i18n="sl">حد ضرر</span></div>
-              <div class="seg slseg" id="slMode" role="tablist">
+              <div class="seg slseg" id="slMode" role="group" aria-label="Stop loss unit">
                 <button type="button" data-mode="price" class="on"><span data-i18n="slModePrice">قیمت</span></button>
                 <button type="button" data-mode="pips"><span data-i18n="slModePips">پیپ</span></button>
                 <button type="button" data-mode="pct"><span data-i18n="slModePct">درصد</span></button>
@@ -253,6 +278,72 @@
       </div>
     </section>
 
+    <section id="tab-journal" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-journal">
+      <div class="panel-heading"><div><h3 data-i18n="tab.journal">دفترچه</h3><p class="hint" data-i18n="j.hint">Performance, trade notes and repeatable mistakes.</p></div></div>
+      <div class="statgrid">
+        <div><small data-i18n="j.trades">معاملات</small><b id="jN" class="num">—</b></div>
+        <div><small data-i18n="j.win">نرخ برد</small><b id="jWin" class="num">—</b></div>
+        <div><small data-i18n="j.pf">ضریب سود</small><b id="jPF" class="num">—</b></div>
+        <div><small data-i18n="j.expR">انتظار (R)</small><b id="jExpR" class="num">—</b></div>
+        <div><small data-i18n="j.pnl">سود خالص</small><b id="jPnl" class="num">—</b></div>
+        <div><small data-i18n="j.dd">حداکثر افت</small><b id="jDD" class="num">—</b></div>
+      </div>
+      <div class="eqbox"><small class="hint" data-i18n="j.equity">Equity curve</small><svg id="eqCurve" viewBox="0 0 300 90" width="100%" height="90" role="img" aria-label="Equity curve"></svg></div>
+      <div class="eqbox"><small class="hint" data-i18n="j.rDist">R distribution</small><svg id="rDist" viewBox="0 0 300 74" width="100%" height="74" role="img" aria-label="R multiple distribution"></svg><span id="rDistLbl" class="hint"></span></div>
+      <div id="streakBox"></div>
+      <div class="brkhead"><h3 data-i18n="j.breakdown">Breakdown</h3><select id="brkSel" aria-label="Breakdown dimension"><option value="sym" data-i18n="j.bdSym">نماد</option><option value="dir" data-i18n="j.bdDir">جهت</option><option value="reason" data-i18n="j.bdReason">نتیجه</option></select></div>
+      <div id="brkBox"></div>
+      <div id="deepBox"></div>
+      <div id="mistakesBox"></div>
+      <h3 data-i18n="j.notes">Trade notes</h3>
+      <div id="journalNotes" class="journal-notes"></div>
+      <h3 data-i18n="j.recent">Recent trades</h3>
+      <div id="tradeList" class="tradelist"></div>
+    </section>
+
+    <section id="tab-skills" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-skills">
+      <div class="panel-heading"><div><h3 data-i18n="tab.skills">مهارت</h3><p class="hint" data-i18n="sk.hint">Skills are scored from your actual trading behavior.</p></div></div>
+      <div id="skillsBox"></div>
+    </section>
+
+    <section id="tab-academy" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-academy">
+      <div class="panel-heading"><div><h3 data-i18n="tab.academy">آموزش</h3><p class="hint" data-i18n="aca.hint">Short lessons and deliberate practice, grounded in your data.</p></div></div>
+      <div id="programBox"></div>
+      <button id="btnDayPlan" class="ghost" style="width:100%;margin:8px 0" data-i18n="aca.dayPlanT">برنامهٔ امروز</button>
+      <h3 data-i18n="drillsTitle">تمرین‌ها</h3>
+      <div class="row2 wrap"><button id="btnDrillCall" class="ghost" data-i18n="dr.callT">حدس کندل</button><button id="btnDrillPattern" class="ghost" data-i18n="dr.patT">الگوشناسی</button><button id="btnDrillLevel" class="ghost" data-i18n="dr.levT">سطح‌ها</button></div>
+      <p id="drillStats" class="hint"></p>
+      <button id="btnGradeLevels" class="ghost slim" data-i18n="men.gradeLevelsT">نمرهٔ سطوح</button>
+      <h3 data-i18n="aca.lessons">درس‌ها</h3>
+      <div id="lessonList"></div>
+    </section>
+
+    <section id="tab-ai" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-ai">
+      <div class="panel-heading"><div><h3 data-i18n="tab.ai">تحلیل</h3><p class="hint" data-i18n="ai.hint">Local indicators work without a key. External AI is opt-in.</p></div><button id="btnAISettings" class="mini" data-i18n="ai.setT">تنظیمات</button></div>
+      <button id="btnAIanalyze" class="bigbtn gold" style="width:100%" data-i18n="ai.analyze">تحلیل کن</button>
+      <div id="aiOut" class="aiout" aria-live="polite"></div>
+      <h3 data-i18n="ai.chat">گفت‌وگو</h3>
+      <div id="chatMsgs" class="chatmsgs" aria-live="polite"></div>
+      <div class="chatrow"><input id="chatInput" type="text" data-i18n-ph="ai.chatPh" aria-label="Message AI"><button id="chatSend" class="rp" aria-label="Send message">➤</button></div>
+    </section>
+
+    <section id="tab-coach" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-coach">
+      <div class="panel-heading"><div><h3 data-i18n="tab.coach">مربی</h3><p class="hint" data-i18n="coach.hint">Your trading plan and automatic post-trade review.</p></div><button id="btnPlan" class="mini" data-i18n="coach.planTitle">برنامه</button></div>
+      <div id="lastReviewBox"></div>
+      <div id="coachCard" class="coach-card" hidden></div>
+    </section>
+
+    <section id="tab-mentor" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-mentor">
+      <div class="panel-heading"><div><h3 data-i18n="tab.mentor">مکالمه</h3><p class="hint" data-i18n="men.hint">A Socratic review of one of your real trades.</p></div><button id="btnMentor" class="mini" data-i18n="men.title">شروع</button></div>
+      <div id="mentorCard" class="mentor-card" hidden></div>
+      <div id="lessonChip" class="lessonchip" hidden></div>
+    </section>
+
+    <section id="tab-prop" class="sidepane" role="tabpanel" aria-labelledby="tabbtn-prop">
+      <div class="panel-heading"><div><h3 data-i18n="tab.prop">چالش</h3><p class="hint" data-i18n="prop.hint">Practice disciplined rules on your virtual account.</p></div></div>
+      <div id="propPanel"></div>
+    </section>
+
   </aside>
 </main>
 
@@ -265,7 +356,7 @@
     <button id="rpFwd10" class="rp" data-i18n-title="rpF10" title="۱۰ کندل جلو">۱۰⟩</button>
   </div>
   <div class="rpgroup">
-    <label data-i18n="rpSpeed">سرعت</label>
+    <label for="rpSpeed" data-i18n="rpSpeed">سرعت</label>
     <select id="rpSpeed">
       <option value="2000" data-x="0.5">۰.۵×</option>
       <option value="1000" data-x="1" selected>۱×</option>
@@ -276,7 +367,7 @@
     </select>
   </div>
   <div class="rpgroup offset" data-i18n-title="rpOffsetT" title="فاصلهٔ کندل آخر از لبهٔ راست">
-    <label data-i18n="rpOffset">فاصله از لبه</label>
+    <label for="rpOffset" data-i18n="rpOffset">فاصله از لبه</label>
     <input type="range" id="rpOffset" min="0" max="80" step="1" value="15">
   </div>
   <div class="rpgroup datejump">
@@ -290,7 +381,8 @@
   <div class="clock"><span id="clockJalali" class="num"></span></div>
 </footer>
 
-<div id="toast" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="updateBanner" class="update-banner" role="status" hidden><span data-i18n="pwa.updateReady">نسخهٔ جدید آماده است.</span><button id="btnUpdateApp" class="mini" data-i18n="pwa.update">به‌روزرسانی</button></div>
 
 <!-- صفحهٔ تمام‌صفحهٔ تنظیمات (B9) -->
 <div id="settingsPage" hidden>
@@ -299,6 +391,25 @@
     <button id="btnSetExit" class="bigbtn gold" data-i18n="setExit">✕ خروج از تنظیمات</button>
   </div>
   <div id="settingsList" class="spbody"></div>
+  <div class="spbody">
+    <div class="setgroup">
+      <h3 data-i18n="workspaceTitle">Workspace & appearance</h3>
+      <div class="settings-grid">
+        <label class="setrow"><span data-i18n="theme">Theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+        <label class="setrow"><span data-i18n="fontSize">Font size</span><select id="fontScale"><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select></label>
+        <label class="setrow"><span data-i18n="density">Density</span><select id="densitySelect"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+        <label class="setrow"><span data-i18n="motion">Animation</span><select id="motionSelect"><option value="full">Full</option><option value="reduced">Reduced</option></select></label>
+      </div>
+      <label class="setrow"><span data-i18n="workspaceName">Workspace name</span><input id="workspaceName" type="text" maxlength="40" placeholder="My workspace"></label>
+      <div class="row2 wrap"><button id="btnSaveWorkspace" class="ghost" data-i18n="saveWorkspace">Save workspace</button><button id="btnManageWorkspaces" class="ghost" data-i18n="manageWorkspaces">Manage</button><button id="btnResetWorkspace" class="ghost" data-i18n="resetWorkspace">Reset layout</button></div>
+    </div>
+    <div class="setgroup">
+      <h3 data-i18n="storageTitle">Local storage & offline data</h3>
+      <p id="storageUsage" class="hint" role="status"></p>
+      <p class="hint" data-i18n="storageHint">Personal data stays in this browser. Market datasets are cached separately and can be removed without deleting trades or notes.</p>
+      <div class="row2 wrap"><button id="btnCacheData" class="ghost" data-i18n="cacheData">Cache current dataset</button><button id="btnInstallApp" class="ghost" data-i18n="installApp">Install app</button><button id="btnClearDataCache" class="ghost danger-ghost" data-i18n="clearDataCache">Clear dataset cache</button></div>
+    </div>
+  </div>
   <!-- پشتیبان‌گیری (قبلاً آکاردئونِ انتهای تب دفترچه بود — اینجا جای طبیعی‌تری دارد) -->
   <div class="spbody">
     <div class="setgroup">
@@ -308,6 +419,7 @@
         <button id="btnJExport" class="ghost" data-i18n="jExport">⬇ برون‌بری JSON</button>
         <button id="btnJImport" class="ghost" data-i18n="jImport">⬆ بازیابی از فایل</button>
         <input type="file" id="jImportFile" accept=".json" hidden>
+        <label class="setrow"><span data-i18n="includeAIKey">Include optional AI key in export</span><input type="checkbox" id="includeAIKey"></label>
       </div>
       <div class="row2">
         <button id="btnJCsv" class="ghost" data-i18n="jCsv">📊 خروجی CSV دفترچه</button>
@@ -392,30 +504,38 @@
   <div class="mbox" id="modalBox"></div>
 </div>
 
-<script src="js/i18n.js"></script>
-<script src="js/fa.js"></script>
-<script src="js/data.js"></script>
-<script src="js/agg.js"></script>
-<script src="js/settings.js"></script>
-<script src="js/journal.js"></script>
-<script src="js/backtest-sessions.js"></script>
-<script src="js/guardrails.js"></script>
-<script src="js/coach.js"></script>
-<script src="js/academy.js"></script>
-<script src="js/drills.js"></script>
-<script src="js/chart.js"></script>
-<script src="js/tools.js"></script>
-<script src="js/costs.js"></script>
-<script src="js/trade.js"></script>
-<script src="js/guess.js"></script>
-<script src="js/mistakes.js"></script>
-<script src="js/skills.js"></script>
-<script src="js/prop.js"></script>
-<script src="js/program.js"></script>
-<script src="js/scenarios.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/mentor.js"></script>
-<script src="js/app.js"></script>
-<script src="js/workspace.js"></script>
+<script defer src="js/i18n.js"></script>
+<script defer src="js/fa.js"></script>
+<script defer src="js/storage.js"></script>
+<script defer src="js/offline-store.js"></script>
+<script defer src="js/errors.js"></script>
+<script defer src="js/a11y.js"></script>
+<script defer src="js/market.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/agg.js"></script>
+<script defer src="js/settings.js"></script>
+<script defer src="js/journal.js"></script>
+<script defer src="js/backtest-sessions.js"></script>
+<script defer src="js/guardrails.js"></script>
+<script defer src="js/coach.js"></script>
+<script defer src="js/academy.js"></script>
+<script defer src="js/drills.js"></script>
+<script defer src="js/chart.js"></script>
+<script defer src="js/tools.js"></script>
+<script defer src="js/costs.js"></script>
+<script defer src="js/trade.js"></script>
+<script defer src="js/guess.js"></script>
+<script defer src="js/mistakes.js"></script>
+<script defer src="js/skills.js"></script>
+<script defer src="js/prop.js"></script>
+<script defer src="js/program.js"></script>
+<script defer src="js/scenarios.js"></script>
+<script defer src="js/ai.js"></script>
+<script defer src="js/mentor.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/settings-ui.js"></script>
+<script defer src="js/workspace.js"></script>
+<script defer src="js/onboarding.js"></script>
+<script defer src="js/pwa.js"></script>
 </body>
 </html>

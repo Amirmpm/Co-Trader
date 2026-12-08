@@ -1,0 +1,68 @@
+{
+ "schemaVersion": 1,
+ "generated": "2026-12-07T21:19:15.016444+00:00",
+ "sample": false,
+ "symbols": [
+  {
+   "sym": "BTCUSDT",
+   "short": "btc",
+   "prec": 1,
+   "source": "binance",
+   "sourceName": "Binance Spot public market data (CSV mirror)",
+   "sourceUrl": "https://github.com/k31737946/crypto-market-data",
+   "m5": {
+    "n": 52992,
+    "t0": 1777593600000,
+    "t1": 1793490900000
+   },
+   "d1": {
+    "n": 184,
+    "t0": 1777593600000,
+    "t1": 1793404800000
+   },
+   "completeThrough": 1793491200000,
+   "files": {
+    "m5": {
+     "bytes": 967638,
+     "sha256": "abf2576fd20efc166af4b053dec22a3d0579f1891e47d59d211845d2fb019476"
+    },
+    "d1": {
+     "bytes": 4855,
+     "sha256": "ec29854e4aa20b37f9aed54f5d0b775de71ea3ef6b355ae583e80585db32b78a"
+    }
+   },
+   "sources": [
+    {
+     "file": "BTCUSDT-5m-2026-05.csv",
+     "bytes": 1037200,
+     "sha256": "780e4e56138eeed3970e9d69a5feedbe7c52fe02322564ded858693fafc9ea1e"
+    },
+    {
+     "file": "BTCUSDT-5m-2026-06.csv",
+     "bytes": 1011915,
+     "sha256": "401ef34309db28705a30b23576510ea248f6fa16384f8e27322e75fa5cd18928"
+    },
+    {
+     "file": "BTCUSDT-5m-2026-07.csv",
+     "bytes": 1037580,
+     "sha256": "565ed25f0e9a4274e93f22dcd22b5ef4095d4c01a382890127947833d646fe0f"
+    },
+    {
+     "file": "BTCUSDT-5m-2026-08.csv",
+     "bytes": 1035796,
+     "sha256": "2d40e3cfcbcc7d0d4b5463606c1effa9700645044f13706f618684793a7bfbd2"
+    },
+    {
+     "file": "BTCUSDT-5m-2026-09.csv",
+     "bytes": 1006229,
+     "sha256": "352ed47646f15de25b327958b7fc0ccc767b6fbf5586fe9041d947ca7844fb8c"
+    },
+    {
+     "file": "BTCUSDT-5m-2026-10.csv",
+     "bytes": 1037374,
+     "sha256": "4385a4586bb06f7c58b3a8f1c554f366ae1a385c5db3939bb9b8156e75393664"
+    }
+   ]
+  }
+ ]
+}

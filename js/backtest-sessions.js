@@ -1277,4 +1277,4 @@ const BacktestSessions = (() => {
     get active() { return active; },
   };
 })();
-
+if (typeof window !== 'undefined') window.BacktestSessions = BacktestSessions;

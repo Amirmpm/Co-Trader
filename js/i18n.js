@@ -57,6 +57,49 @@ const I18n = (() => {
     'tab.academy': ['آموزش', 'Learn'],
     'tab.ai':      ['تحلیل', 'Analysis'],
     'tab.settings':['تنظیمات', 'Settings'],
+    'tab.mentor':  ['مکالمه', 'Mentor'],
+    'tab.prop':    ['چالش', 'Challenge'],
+    'j.hint': ['عملکرد، یادداشت معاملات و خطاهای تکرارشونده.', 'Performance, trade notes and recurring mistakes.'],
+    'j.equity': ['منحنی ارزش حساب', 'Equity curve'], 'j.rDist': ['توزیع R', 'R distribution'],
+    'j.notes': ['یادداشت معاملات', 'Trade notes'], 'j.recent': ['معاملات اخیر', 'Recent trades'],
+    'sk.hint': ['مهارت‌ها از رفتار واقعی معاملاتی شما امتیاز می‌گیرند.', 'Skills are scored from your actual trading behavior.'],
+    'aca.hint': ['درس‌ها و تمرین عمدی، بر پایهٔ داده‌های شما.', 'Short lessons and deliberate practice, grounded in your data.'],
+    'aca.lessons': ['درس‌ها', 'Lessons'], 'drillsTitle': ['تمرین‌ها', 'Drills'],
+    'ai.hint': ['تحلیل‌گر محلی بدون کلید کار می‌کند؛ هوش مصنوعی بیرونی اختیاری است.', 'Local indicators work without a key. External AI is opt-in.'],
+    'ai.analyze': ['تحلیل کن', 'Analyze'], 'ai.chat': ['گفت‌وگو', 'Chat'],
+    'ai.chatPh': ['پیام به هوش مصنوعی…', 'Message AI…'],
+    'coach.hint': ['برنامهٔ معاملاتی و مرور خودکار پس از معامله.', 'Your trading plan and automatic post-trade review.'],
+    'men.hint': ['مرور پرسش‌محور یکی از معاملات واقعی شما.', 'A Socratic review of one of your real trades.'],
+    'prop.hint': ['تمرین انضباط قواعد روی حساب مجازی شما.', 'Practice disciplined rules on your virtual account.'],
+    'workspaceTitle': ['محیط کار و ظاهر', 'Workspace & appearance'],
+    'layout.label': ['چیدمان محیط کار', 'Workspace layout'],
+    'layout.trading': ['فضای معاملاتی', 'Trading Focus'],
+    'layout.analysis': ['تحلیل', 'Analysis'],
+    'layout.learning': ['یادگیری', 'Learning'],
+    'pwa.updateReady': ['نسخهٔ جدید آماده است.', 'A new version is ready.'],
+    'pwa.update': ['به‌روزرسانی', 'Update'],
+    'pwa.offline': ['آفلاین · دادهٔ ذخیره‌شده', 'Offline · cached data'],
+    'pwa.installed': ['کوتریدر نصب شد.', 'Co-Trader installed.'],
+    'pwa.installMenu': ['از منوی مرورگر «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را انتخاب کنید.', 'Use your browser menu: “Install app” or “Add to Home Screen”.'],
+    'storage.cached': ['داده برای استفاده آفلاین ذخیره شد.', 'Dataset cached for offline use.'],
+    'storage.cachedShort': ['ذخیره شد', 'Cached'],
+    'storage.clearConfirm': ['همهٔ داده‌های بازار ذخیره‌شده پاک شوند؟ معاملات، رسم‌ها و یادداشت‌ها حفظ می‌شوند.', 'Remove all cached market datasets? Trades, drawings and notes are preserved.'],
+    'storage.usage': ['دادهٔ شخصی', 'personal data'],
+    'storage.keys': ['کلید مرورگر', 'browser keys'],
+    'storage.datasets': ['مجموعه داده ذخیره‌شده', 'cached datasets'],
+    'storage.cacheError': ['ذخیرهٔ داده ممکن نشد', 'Could not cache dataset'],
+    'storage.loadFirst': ['ابتدا یک مجموعه داده بازار بارگذاری کنید.', 'Load a market dataset first.'],
+    'storage.cleared': ['حافظه داده پاک شد؛ دوباره داده را بارگذاری کنید.', 'Dataset cache cleared. Load a dataset again to use it.'],
+    'storage.clearError': ['پاک کردن حافظه داده ممکن نشد', 'Could not clear dataset cache'],
+    'theme': ['پوسته', 'Theme'], 'fontSize': ['اندازهٔ قلم', 'Font size'],
+    'density': ['تراکم', 'Density'], 'motion': ['انیمیشن', 'Animation'],
+    'workspaceName': ['نام محیط کار', 'Workspace name'], 'saveWorkspace': ['ذخیرهٔ محیط', 'Save workspace'],
+    'manageWorkspaces': ['مدیریت', 'Manage'], 'resetWorkspace': ['بازنشانی چیدمان', 'Reset layout'],
+    'storageTitle': ['ذخیره‌سازی محلی و دادهٔ آفلاین', 'Local storage & offline data'],
+    'storageHint': ['دادهٔ شخصی در همین مرورگر می‌ماند. دادهٔ بازار جداگانه ذخیره می‌شود و حذف آن معاملات یا یادداشت‌ها را پاک نمی‌کند.', 'Personal data stays in this browser. Market datasets are cached separately and can be removed without deleting trades or notes.'],
+    'cacheData': ['ذخیرهٔ دادهٔ فعلی', 'Cache current dataset'], 'installApp': ['نصب برنامه', 'Install app'],
+    'clearDataCache': ['پاک‌کردن کش داده', 'Clear dataset cache'],
+    'includeAIKey': ['داخل‌کردن کلید اختیاری هوش مصنوعی در خروجی', 'Include optional AI key in export'],
 
     /* ---------- پنل معامله ---------- */
     'capital':      ['سرمایه', 'Capital'],
@@ -982,7 +1025,12 @@ const I18n = (() => {
   /* نام نماد: اگر کلید sym.<key> در دیکشنری بود همان، وگرنه fallback */
   function symName(key, fallback) {
     const k = 'sym.' + key, v = t(k);
-    return v === k ? (fallback || key) : v;
+    if (v !== k) return v;
+    if (typeof Market !== 'undefined') {
+      const meta=Market.instrument(key);
+      if (meta) return lang==='en' ? meta.nameEn : meta.name;
+    }
+    return fallback || key;
   }
 
   function apply(root) {

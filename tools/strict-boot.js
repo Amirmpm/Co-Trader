@@ -63,11 +63,14 @@ const sandbox = {
   Blob: class { constructor() {} }, FileReader: class { readText() {} },
   toast: noop, alert: noop, confirm: () => false, prompt: () => null,
   Intl, encodeURIComponent, decodeURIComponent, btoa: s => s, atob: s => s,
+  location: {hostname:'localhost', search:'', reload: noop},
+  Node: {DOCUMENT_POSITION_FOLLOWING:4},
+  MutationObserver: class { observe() {} disconnect() {} },
 };
 sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
 vm.createContext(sandbox);
 
-const order = ['i18n', 'fa', 'data', 'agg', 'settings', 'journal', 'backtest-sessions', 'guardrails',
+const order = ['i18n', 'fa', 'storage', 'offline-store', 'errors', 'a11y', 'market', 'data', 'agg', 'settings', 'journal', 'backtest-sessions', 'guardrails',
   'coach', 'academy', 'drills', 'chart', 'tools', 'costs', 'trade', 'guess', 'mistakes', 'skills',
   'prop', 'program', 'scenarios', 'ai', 'mentor', 'app'];
 for (const m of order) {
@@ -96,7 +99,7 @@ for (const n of apiNames) {
     /* توابعی که آرگومان اجباری دارند با نمونهٔ معتبر صدا زده می‌شوند تا خطای
        «بدون آرگومان» به‌عنوان ارجاع شکسته گزارش نشود */
     if (n === 'Journal' && k === 'applyImport') {
-      call('Journal.applyImport({wallet:{history:[]}})', () => mod[k]({wallet: {history: []}}));
+      call('Journal.applyImport(v2 backup)', () => mod[k]({v:2,wallet:{bal:8000,history:[]},stores:{},integrity:'5465b8254c48b05d'}));
       continue;
     }
     if (n === 'Journal' && k === 'drawdownStats') {

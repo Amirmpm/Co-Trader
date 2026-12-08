@@ -51,6 +51,7 @@ function makeSandbox(overrides = {}) {
   return sandbox;
 }
 function load(sandbox, file) {
+  if (file === 'js/data.js' && !sandbox.Market) load(sandbox, 'js/market.js');
   vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), sandbox, { filename: file });
 }
 function tryLoad(sandbox, file) {

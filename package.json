@@ -4,6 +4,18 @@
   "private": true,
   "description": "Bar-replay trading simulator with real market data (local, offline)",
   "scripts": {
-    "test": "node test/trade.test.js && node test/guess.test.js && node test/oneclick.test.js && node test/order-form.test.js && node test/companion.test.js && node test/upgrade.test.js && node test/sessions.test.js && node test/backtest-lab.test.js && node test/chart-anon.test.js && node test/data-mgmt.test.js && node test/static-shell.test.js"
+    "test": "node test/trade.test.js && node test/guess.test.js && node test/oneclick.test.js && node test/order-form.test.js && node test/companion.test.js && node test/upgrade.test.js && node test/sessions.test.js && node test/backtest-lab.test.js && node test/chart-anon.test.js && node test/data-mgmt.test.js && node test/market-data.test.js && node test/financial-integrity.test.js && node test/storage.test.js && node test/static-shell.test.js",
+    "test:all": "npm test && npm run test:boot && npm run test:browser",
+    "test:boot": "node tools/strict-boot.js",
+    "test:data": "node test/market-data.test.js",
+    "test:browser": "playwright test --config=playwright.config.mjs",
+    "test:a11y": "playwright test --config=playwright.config.mjs -g 'WCAG'",
+    "test:lighthouse": "node tools/lighthouse.js"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@sparticuz/chromium": "^158.0.1",
+    "lighthouse": "^13.7.0"
   }
 }

@@ -27,22 +27,8 @@ const Agg = {
   },
 
   aggregate(m5, tfMs) {
-    const out = [];
-    let bucketStart = -1, o = 0, h = -Infinity, l = Infinity, c = 0, v = 0, n = 0;
-    for (let i = 0; i < m5.length; i++) {
-      const r = m5[i];
-      const b = Math.floor(r[0] / tfMs) * tfMs;
-      if (b !== bucketStart) {
-        if (n > 0) out.push([bucketStart, o, h, l, c, v]);
-        bucketStart = b; o = r[1]; h = r[2]; l = r[3]; c = r[4]; v = r[5]; n = 1;
-      } else {
-        if (r[2] > h) h = r[2];
-        if (r[3] < l) l = r[3];
-        c = r[4]; v += r[5]; n++;
-      }
-    }
-    if (n > 0) out.push([bucketStart, o, h, l, c, v]);
-    return out;
+    // UTC-aligned buckets; invalid/out-of-order input is rejected, never repaired silently.
+    return Market.aggregate(m5, tfMs);
   },
 
   /* ایندکس کندل جاری باینری: آخرین کندلی که openTime <= ts */
