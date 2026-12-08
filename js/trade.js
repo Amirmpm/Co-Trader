@@ -6,7 +6,7 @@
 const Trade = (() => {
   const KEY = 'tr-wallet-v2';
   const SETKEY = 'tr-risk-set';
-  const FEE = 0.0002;   // کارمزد هر طرف (۰.۰۲٪)
+  const FEE = (typeof Costs !== 'undefined' && Costs.COMMISSION_RATE) || 0.0002; // per side
 
   let settings = {capital: 8000, riskPct: 1};
   let wallet = {bal: 8000, positions: [], history: [], score: 0,
@@ -21,11 +21,20 @@ const Trade = (() => {
   function load() {
     try {
       const w = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (w && typeof w.bal === 'number') wallet = Object.assign(wallet, w);
+      if (w && Number.isFinite(w.bal) && w.bal >= 0) {
+        wallet=Object.assign(wallet,w,{
+          bal:w.bal,
+          positions:Array.isArray(w.positions)?w.positions.filter(p=>p && typeof p.id==='string' && Number.isFinite(p.qty) && p.qty>0 && Number.isFinite(p.entry)):[],
+          history:Array.isArray(w.history)?w.history.filter(h=>h && Number.isFinite(h.pnl)):[],
+        });
+        for (const field of ['score','bestStreak','guessStreak','trades','wins','losses','totalR'])
+          if (!Number.isFinite(wallet[field])) wallet[field]=0;
+      }
     } catch (e) {}
     try {
       const s = JSON.parse(localStorage.getItem(SETKEY) || 'null');
-      if (s && typeof s.capital === 'number') settings = Object.assign(settings, s);
+      if (s && Number.isFinite(s.capital) && s.capital > 0)
+        settings=Object.assign(settings,s,{capital:s.capital,riskPct:Number.isFinite(s.riskPct)?Math.max(.1,Math.min(10,s.riskPct)):1});
     } catch (e) {}
   }
 
@@ -34,8 +43,48 @@ const Trade = (() => {
 
   function tfMsOf(tf) { return TF_MS[tf] || 3e5; }
 
+  function quoteToUsdRate(symKey) {
+    const meta = (typeof Market !== 'undefined') ? Market.instrument(symKey) : null;
+    if (!meta || meta.quote === 'USD' || meta.quote === 'USDT') return 1;
+    if (!meta.conversionSymbol) return null;
+    if (typeof App !== 'undefined' && App.currentSym() === meta.conversionSymbol) {
+      const px = App.currentPrice();
+      return px > 0 ? px : null;
+    }
+    const candle = foreignCandle(meta.conversionSymbol, nowTs());
+    return candle && candle[4] > 0 ? candle[4] : null;
+  }
+  function contractMultiplier(symKey) {
+    const meta = (typeof Market !== 'undefined') ? Market.instrument(symKey) : null;
+    return meta?.contractSize || 1;
+  }
   function unrealized(p, price) {
-    return (p.dir === 'long' ? price - p.entry : p.entry - price) * p.qty;
+    if (!(price > 0)) return null;
+    const quotePnl = (p.dir === 'long' ? price - p.entry : p.entry - price) * p.qty * contractMultiplier(p.sym);
+    const rate = quoteToUsdRate(p.sym);
+    return rate > 0 ? quotePnl / rate : null;
+  }
+  function unrealizedNet(p, price) {
+    const raw = unrealized(p, price);
+    if (raw == null) return null;
+    if (typeof Costs === 'undefined') return raw - p.qty * (p.entry + price) / 2 * FEE * 2;
+    const exit = Costs.exitAdjust(p.dir, p.sym, price);
+    const rate=quoteToUsdRate(p.sym);
+    return rate>0 ? unrealized(p, exit) - Costs.commission(p.qty, p.entry, exit, contractMultiplier(p.sym)) / rate : null;
+  }
+  function estimateFill(symKey, dir, price, sl, ts) {
+    if (typeof Costs === 'undefined') return {fill:price, stopExit:sl, qtyPerRisk:1 / Math.abs(price - sl), slippage:0, spread:0};
+    const seed = Costs.seedFor(symKey, ts, dir, price);
+    const fill = Costs.entryAdjust(dir, symKey, price, seed);
+    const stopExit = Costs.exitAdjust(dir, symKey, sl);
+    const distance = Math.abs(fill - stopExit);
+    const multiplier = contractMultiplier(symKey);
+    const commissionPerUnit = Costs.commission(1, fill, stopExit, multiplier);
+    const rate=quoteToUsdRate(symKey);
+    return {fill, stopExit, distance, commissionPerUnit, fxRate:rate,
+            qtyPerRisk:rate>0 && distance + commissionPerUnit > 0 ? rate / (distance + commissionPerUnit) : 0,
+            slippage:Math.abs(fill - price) - Costs.spreadPrice(symKey, price) / 2,
+            spread:Costs.spreadPrice(symKey, price) / 2};
   }
   /* قیمتِ لحظه‌ایِ هر پوزیشن: چارت جاری برای نماد جاری، آخرین کلوزِ داده برای بقیه */
   function curSymSafe() {
@@ -56,7 +105,8 @@ const Trade = (() => {
   function equity(price) {
     return wallet.bal + wallet.positions.reduce((s, p) => {
       const mp = (p.sym === curSymSafe()) ? price : posPrice(p);
-      return s + (mp != null ? unrealized(p, mp) : 0);
+      const value = mp != null ? unrealizedNet(p, mp) : null;
+      return s + (value != null ? value : 0);
     }, 0);
   }
 
@@ -88,16 +138,14 @@ const Trade = (() => {
         atrDist = Math.abs(price - slPrice) / Math.max(1e-9, a / 14);
       }
     } catch (e) {}
-    /* لغزش ورود بازار (اگر هزینه‌های واقعی روشن باشد) — همیشه به ضرر معامله‌گر */
-    let fill = price;
-    let slip = 0;
-    if (typeof Costs !== 'undefined') {
-      const seed = Costs.seedNow();
-      slip = Math.abs(Costs.entryAdjust(dir, pack.key, price, seed) - price);
-      fill = Costs.entryAdjust(dir, pack.key, price, seed);
-    }
+    /* Actual adverse fill includes half-spread and deterministic entry slippage.
+       Size includes round-trip commission so the planned stop risk is a net budget. */
+    const estimate = estimateFill(pack.key, dir, price, slPrice, ts);
+    const fill = estimate.fill;
+    const slip = Math.max(0, estimate.slippage || 0);
     const dist = Math.abs(fill - slPrice);
-    const qty = risk / dist;   // ← قلب مدل MAP: سایز از ریسک و فاصلهٔ استاپ
+    const qty = dist > 0 ? risk * estimate.qtyPerRisk : 0;
+    if (!(qty > 0) || !isFinite(qty)) { toast(t('riskLt1')); return null; }
     /* حد سود: قیمتِ دستی اولویت دارد؛ وگرنه از RR (بر اساس fill واقعی پس از لغزش) */
     const tp = tpPrice != null && tpPrice > 0 ? tpPrice
       : (rr > 0 ? (dir === 'long' ? fill + rr * dist : fill - rr * dist) : null);
@@ -105,11 +153,12 @@ const Trade = (() => {
     const pos = {
       id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99),
       dir, qty, entry: fill, sl: slPrice, slip,
+      spread:estimate.spread || 0, stopExit:estimate.stopExit ?? slPrice,
       tp, risk, rr: Math.round(rrReal * 100) / 100 || (rr || 0),
-      feeEst: qty * fill * FEE * 2,   /* برآورد کارمزد دوطرفه — برای SLهای تنگ قابل‌توجه است */
+      feeEst: typeof Costs !== 'undefined' ? Costs.commission(qty, fill, estimate.stopExit ?? slPrice, contractMultiplier(pack.key)) / (estimate.fxRate || 1) : qty * fill * contractMultiplier(pack.key) * FEE * 2 / (estimate.fxRate || 1),
       riskPct: Math.round(riskPct * 100) / 100, atrDist: atrDist != null ? Math.round(atrDist * 100) / 100 : null,
       note: '',
-      sym: pack.key, symName: pack.info.name || pack.key, tf: tf || '', entryTs: ts,
+      sym: pack.key, symName: pack.info.name || pack.key, tf: tf || '', entryTs: ts, lastSettledTs:ts,
       prec: (typeof SYMBOLS !== 'undefined')
         ? (SYMBOLS.find(s => s.key === pack.key)?.prec ?? pack.prec) : pack.prec,
     };
@@ -144,14 +193,19 @@ const Trade = (() => {
     return pos;
   }
 
-  function close(posId, price, ts, reason, barsHeld, tfMs) {
+  function close(posId, price, ts, reason, barsHeld, tfMs, alreadyAdjusted) {
     const i = wallet.positions.findIndex(p => p.id === posId);
     if (i < 0) return;
     const p = wallet.positions[i];
-    const gross = unrealized(p, price);
-    const fee = p.qty * ((p.entry + price) / 2) * FEE * 2;
-    /* هزینه‌های واقعی: فاندینگِ نگهداری (اسپرد و لغزش از قبل در قیمت‌هاست) */
-    const fund = (typeof Costs !== 'undefined') ? Costs.fundingCost(p, price, barsHeld || 0, tfMs) : 0;
+    const rawPrice = price;
+    const exit = alreadyAdjusted || typeof Costs === 'undefined' ? price : Costs.exitAdjust(p.dir, p.sym, price);
+    const gross = unrealized(p, exit);
+    if (gross == null) { toast(t('priceNA')); return; }
+    const fxRate=quoteToUsdRate(p.sym);
+    if (!(fxRate>0)) { toast(t('priceNA')); return; }
+    const fee = (typeof Costs !== 'undefined' ? Costs.commission(p.qty, p.entry, exit, contractMultiplier(p.sym)) : p.qty * contractMultiplier(p.sym) * ((p.entry + exit) / 2) * FEE * 2) / fxRate;
+    /* Spread is already in entry/exit fills; only funding is a separate cash cost. */
+    const fund = (typeof Costs !== 'undefined') ? Costs.fundingCost(p, exit, barsHeld || 0, tfMs, contractMultiplier(p.sym)) / fxRate : 0;
     const net = gross - fee - fund;
     wallet.bal += net;
     wallet.trades++;
@@ -159,9 +213,9 @@ const Trade = (() => {
     const r = p.risk ? net / p.risk : 0;
     const rec = {
       id: p.id, sym: p.sym, symName: p.symName || SYMBOLS.find(s => s.key === p.sym)?.name || p.sym, dir: p.dir, qty: p.qty,
-      entry: p.entry, exit: price, pnl: net, r, prec: p.prec,
-      ts: ts || Date.now(), reason: reason || 'دستی',
-      gross, fee, fund, slip: p.slip || 0, bars: barsHeld || 0, tf: p.tf || '',
+      entry: p.entry, exit, rawExit:rawPrice, pnl: net, r, prec: p.prec,
+      entryTs:p.entryTs ?? ts ?? Date.now(), ts: ts || Date.now(), reason: reason || 'دستی',
+      gross, fee, fund, slip: p.slip || 0, spread:p.spread || 0, bars: barsHeld || 0, tf: p.tf || '',
       riskPct: p.riskPct, atrDist: p.atrDist, tp: p.tp, note: p.note || '',
     };
     wallet.history.unshift(rec);
@@ -178,13 +232,16 @@ const Trade = (() => {
 
   /* برخورد SL/TP برای یک پوزیشن با یک کندل (هم‌زمانی هر دو → SL اول، محافظه‌کارانه)
      دلیل کلوز همیشه فارسیِ یکتا ذخیره می‌شود (سازگاری تست/بکاپ)؛ نمایش با reasonLabel */
-  function hitCheck(p, ts, h, l, vol) {
+  function hitCheck(p, candle) {
+    const [ts, o, h, l] = candle;
+    const bars = p.barsHeld || 0, tfMs = TF_MS[p.tf] || 3e5;
     if (p.dir === 'long') {
-      if (l <= p.sl) close(p.id, p.sl, ts, 'حد ضرر', p.barsHeld || 0, TF_MS[p.tf] || 3e5);
-      else if (p.tp && h >= p.tp) close(p.id, p.tp, ts, 'حد سود', p.barsHeld || 0, TF_MS[p.tf] || 3e5);
+      // A stop is not guaranteed its trigger price when the market gaps through it.
+      if (l <= p.sl) close(p.id, Math.min(o, p.sl), ts, 'حد ضرر', bars, tfMs);
+      else if (p.tp && h >= p.tp) close(p.id, Math.max(o, p.tp), ts, 'حد سود', bars, tfMs);
     } else {
-      if (h >= p.sl) close(p.id, p.sl, ts, 'حد ضرر', p.barsHeld || 0, TF_MS[p.tf] || 3e5);
-      else if (p.tp && l <= p.tp) close(p.id, p.tp, ts, 'حد سود', p.barsHeld || 0, TF_MS[p.tf] || 3e5);
+      if (h >= p.sl) close(p.id, Math.max(o, p.sl), ts, 'حد ضرر', bars, tfMs);
+      else if (p.tp && l <= p.tp) close(p.id, Math.min(o, p.tp), ts, 'حد سود', bars, tfMs);
     }
   }
 
@@ -192,8 +249,9 @@ const Trade = (() => {
   function foreignCandle(sym, ts) {
     const rows = (typeof DataStore !== 'undefined') && DataStore.cache[sym]?.m5;
     if (!rows || !rows.length) return null;
-    let i = Agg.findIndex(rows, ts);
-    if (i >= 0 && rows[i][0] + 3e5 > ts) i--;   /* کندل ناقص → قبلی */
+    // Only a candle whose full interval has elapsed at ts is eligible. This
+    // prevents using the rest of a same-boundary foreign candle (lookahead).
+    const i = Agg.findIndex(rows, ts - 3e5);
     return i >= 0 ? rows[i] : null;
   }
 
@@ -201,17 +259,15 @@ const Trade = (() => {
   function tick(candle) {
     if (!candle || !wallet.positions.length) return;
     const curSym = curSymSafe();
-    const [ts, , h, l] = candle;
+    const ts = candle[0];
     for (const p of [...wallet.positions]) {
       /* پرش عقبِ ریپلی (جلسهٔ رندوم): کندلِ قبل از ورود هرگز پوزیشن را settle نمی‌کند */
       if (p.entryTs && ts < p.entryTs) continue;
+      const fc = p.sym === curSym ? candle : foreignCandle(p.sym, ts);
+      if (!fc || (p.lastSettledTs != null && fc[0] <= p.lastSettledTs)) continue;
+      p.lastSettledTs = fc[0];
       p.barsHeld = (p.barsHeld || 0) + 1;
-      if (p.sym === curSym) {
-        hitCheck(p, ts, h, l, candle[5]);
-      } else {
-        const fc = foreignCandle(p.sym, ts);
-        if (fc && (!p.entryTs || fc[0] >= p.entryTs)) hitCheck(p, fc[0], fc[2], fc[3], TF_MS[p.tf] || 3e5);
-      }
+      hitCheck(p, fc);
     }
   }
 
@@ -292,15 +348,20 @@ const Trade = (() => {
       sl = err ? null : slRawToPrice(dir, price, mode, raw, pip);
     }
     const risk = riskDollars();
-    const dist = (sl != null && price > 0) ? Math.abs(price - sl) : null;
-    const qty = (dist && dist > 0) ? risk / dist : null;
+    const symKey = (typeof App !== 'undefined' && App.currentSym) ? App.currentSym() : null;
+    const ts = nowTs();
+    const estimate = sl != null && price > 0 ? estimateFill(symKey, dir, price, sl, ts) : null;
+    const entry = estimate ? estimate.fill : price;
+    const dist = (sl != null && entry > 0) ? Math.abs(entry - sl) : null;
+    const qty = estimate && dist > 0 ? risk * estimate.qtyPerRisk : null;
     const rr = currentRR();
     const tpManual = currentTP();
     const tp = (tpManual != null && tpManual > 0) ? tpManual
-      : ((sl != null && rr > 0 && dist) ? (dir === 'long' ? price + rr * dist : price - rr * dist) : null);
-    return {dir, mode, raw, source, sl, err, entry: price, risk, dist, qty, tp, rr, pip,
+      : ((sl != null && rr > 0 && dist) ? (dir === 'long' ? entry + rr * dist : entry - rr * dist) : null);
+    return {dir, mode, raw, source, sl, err, entry, rawEntry:price, risk, dist, qty, tp, rr, pip,
             pips: (dist != null && pip) ? dist / pip : null,
-            fee: (qty != null) ? qty * price * FEE * 2 : null};
+            fee: (qty != null) ? (typeof Costs !== 'undefined'
+              ? Costs.commission(qty, entry, estimate.stopExit ?? sl, contractMultiplier(symKey)) / (estimate.fxRate || 1) : qty * entry * contractMultiplier(symKey) * FEE * 2 / (estimate.fxRate || 1)) : null};
   }
 
   function slErrText(code) {
@@ -425,7 +486,9 @@ const Trade = (() => {
   }
 
   function setSettings(part) {
-    settings = Object.assign(settings, part);
+    part=part || {};
+    if (Number.isFinite(+part.capital) && +part.capital>0) settings.capital=+part.capital;
+    if (Number.isFinite(+part.riskPct) && +part.riskPct>0) settings.riskPct=Math.max(.1,Math.min(10,+part.riskPct));
     saveSet(); updateFormPreview();
   }
   function getSettings() { return settings; }
@@ -480,8 +543,8 @@ const Trade = (() => {
     const price = App.currentPrice();
     for (const p of wallet.positions) {
       const mp = posPrice(p);
-      const u = mp != null ? unrealized(p, mp) : 0;
-      const rNow = p.risk ? u / p.risk : 0;
+      const u = mp != null ? unrealizedNet(p, mp) : null;
+      const rNow = p.risk && u != null ? u / p.risk : 0;
       const cls = p.dir === 'long' ? 'up' : 'down';
       const el = document.createElement('div');
       el.className = 'poscard';
@@ -489,7 +552,7 @@ const Trade = (() => {
         <div class="posrow">
           <b class="${cls}">${p.dir === 'long' ? t('longW') : t('shortW')}</b>
           <span>${dispSymName(p) || SYMBOLS.find(s => s.key === p.sym)?.name || p.sym} · ${fmtSize(p.sym, p.qty)}</span>
-          <span class="num ${u >= 0 ? 'up' : 'down'}">${fmtMoney(u, 2)}$ (${fmtPct(p.risk ? u / p.risk * 100 : 0)}R)</span>
+          <span class="num ${u == null ? 'dim' : u >= 0 ? 'up' : 'down'}">${u == null ? t('priceNA') : `${fmtMoney(u, 2)}$ (${fmtPct(p.risk ? u / p.risk * 100 : 0)}R)`}</span>
         </div>
         <div class="posrow sub">
           <span>${t('entryW')} ${fmtPrice(p.entry, p.prec)}</span>
@@ -524,20 +587,6 @@ const Trade = (() => {
     set('stStreak', faNum(wallet.bestStreak));
     const capInp = document.getElementById('setCapital');
     if (capInp && document.activeElement !== capInp) capInp.value = settings.capital;
-    const tl = document.getElementById('tradeList');
-    if (tl) {
-      tl.innerHTML = wallet.history.slice(0, 40).map(h => `
-        <div class="tradecard">
-          <div class="posrow">
-            <b class="${h.dir === 'long' ? 'up' : 'down'}">${h.dir === 'long' ? '▲' : '▼'} ${dispSymName(h)}</b>
-            <span class="num ${h.pnl >= 0 ? 'up' : 'down'}">${fmtMoney(h.pnl, 2)}$ · ${(h.r >= 0 ? '+' : '−') + faNum(Math.abs(h.r).toFixed(2))}R</span>
-          </div>
-          <div class="posrow sub">
-            <span>${fmtPrice(h.entry, h.prec)} → ${fmtPrice(h.exit, h.prec)}</span>
-            <span>${reasonLabel(h.reason)} · ${faDateTime(h.ts)}</span>
-          </div>
-        </div>`).join('');
-    }
     if (onDirtyUI) onDirtyUI();
   }
 
@@ -600,7 +649,7 @@ const Trade = (() => {
                  `SL ${fmtPrice(p.sl, p.prec)} (−${fmtMoney(p.risk, 2)}$)`, 1.6);
         if (p.tp != null)
           drawLine(api, p.entryTs, p.tp, '#26a69a', [2, 4],
-                   `TP ${fmtPrice(p.tp, p.prec)} (+${fmtMoney(p.risk * (p.rr || 0), 2)}$)`, 1.4);
+                   `TP ${fmtPrice(p.tp, p.prec)} (+${fmtMoney(Math.abs(p.tp - p.entry) * p.qty, 2)}$)`, 1.4);
       }
     },
   };
@@ -614,9 +663,10 @@ const Trade = (() => {
 
   /* تزریق وضعیت (برای بازیابی پشتیبان) — اعتبارسنجی حداقلی */
   function restore(obj) {
-    if (!obj || typeof obj.bal !== 'number') return false;
+    if (!obj || !Number.isFinite(obj.bal) || obj.bal<0) return false;
     wallet = Object.assign({bal: 8000, positions: [], history: [], score: 0,
-      bestStreak: 0, guessStreak: 0, trades: 0, wins: 0, losses: 0, totalR: 0}, obj);
+      bestStreak: 0, guessStreak: 0, trades: 0, wins: 0, losses: 0, totalR: 0}, obj,
+      {positions:Array.isArray(obj.positions)?obj.positions:[],history:Array.isArray(obj.history)?obj.history:[]});
     save(); renderOpen(); renderStats();
     return true;
   }

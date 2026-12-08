@@ -174,7 +174,7 @@ const App = (() => {
     Chart.setData(S.rows, S.cur, {
       prec: S.pack.prec,
       tfMs: TF_MS[S.tf],
-      name: S.pack.info.name,
+      name: (typeof I18n !== 'undefined' && I18n.lang==='en') ? (S.pack.info.nameEn || S.pack.info.name) : S.pack.info.name,
       icon: S.pack.info.icon || '',
       tfFa: (typeof I18n !== 'undefined' && I18n.lang === 'en') ? (TF_EN[S.tf] || S.tf) : (TF_FA[S.tf] || S.tf),
     });
@@ -247,6 +247,10 @@ const App = (() => {
     const pct = (c[4] - prev[4]) / prev[4] * 100;
     const el = document.getElementById('bigPrice');
     el.textContent = fmtPrice(c[4], S.pack.prec);
+    const readout=document.getElementById('chartReadout');
+    const displayName=(typeof I18n !== 'undefined' && I18n.lang==='en') ? (S.pack.info.nameEn || S.pack.info.name) : S.pack.info.name;
+    if (readout) readout.textContent=`${displayName}, ${S.tf}, ${faDateTime(c[0])}: open ${fmtPrice(c[1],S.pack.prec)}, high ${fmtPrice(c[2],S.pack.prec)}, low ${fmtPrice(c[3],S.pack.prec)}, close ${fmtPrice(c[4],S.pack.prec)}.`;
+    document.getElementById('chart')?.setAttribute('aria-label',`${displayName} historical price chart. ${readout?.textContent || ''}`);
     const ch = document.getElementById('bigChange');
     ch.textContent = fmtPct(pct);
     ch.className = 'num ' + (pct >= 0 ? 'up' : 'down');
@@ -890,245 +894,45 @@ const App = (() => {
   }
 
   function buildDataManagement() {
-    const wrap = document.createElement('div');
-    wrap.className = 'setgroup dmgroup';
-    wrap.innerHTML = `<h3>${t('dmTitle')}</h3><p class="hint">${t('dmHint')}</p>`;
-    const syms = ((DataStore.manifest && DataStore.manifest.symbols) || []);
-    const installed = new Set(syms.map(s => s.short));
-
-    /* --- ردیف سلامت --- */
-    const health = document.createElement('div');
-    health.className = 'dmhealth';
-    health.innerHTML = `<span id="dmHealthChips">${t('loading')}</span>`;
-    wrap.appendChild(health);
-
-    /* --- جدول نمادهای نصب‌شده --- */
-    const tbl = document.createElement('div');
-    tbl.className = 'dmsymtbl';
+    const wrap=document.createElement('div'); wrap.className='setgroup dmgroup';
+    const syms=(DataStore.manifest && DataStore.manifest.symbols) || [];
+    wrap.innerHTML=`<h3>${t('dmTitle')}</h3><p class="hint">${t('dmHint')}</p>`;
+    const status=document.createElement('div'); status.className='dmhealth';
+    status.textContent=DataStore.manifest ? t('dmManifestOk') : t('manifestMissing');
+    wrap.append(status);
+    const table=document.createElement('div'); table.className='dmsymtbl';
     if (syms.length) {
-      tbl.innerHTML = `
-        <div class="dmsymrow dmhead">
-          <span>${t('dmTableSym')}</span><span>${t('dmTableBars')}</span>
-          <span>${t('dmTableLast')}</span><span></span>
-        </div>` +
-        syms.slice().sort((a, b) => {
-          const ord = ['goldf', 'xagusd', 'paxg', 'btc', 'eth', 'eurusd', 'oil'];
-          const ia = ord.indexOf(a.short), ib = ord.indexOf(b.short);
-          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-        }).map(s => {
-          const t1 = (s.m5 && s.m5.t1) || (s.d1 && s.d1.t1);
-          const age = t1 ? Math.floor((Date.now() - t1) / 864e5) : null;
-          const stale = age != null && age > 7;
-          const n5 = (s.m5 && s.m5.n) || 0, nd = (s.d1 && s.d1.n) || 0;
-          return `<div class="dmsymrow">
-            <span>${dmSymLabel(s.short, s.sym)}</span>
-            <span class="num">${faNum(n5)} + ${faNum(nd)}</span>
-            <span class="num">${t1 ? faDateLong(t1) : '—'}
-              ${stale ? `<small class="dmstale">${t('dmStale')}</small>` : ''}</span>
-            <span><button class="mini" data-updsym="${s.sym}" data-short="${s.short}">⬇</button></span>
-          </div>`;
+      table.innerHTML='<div class="dmsymrow dmhead"><span>'+t('dmTableSym')+'</span><span>'+t('dmTableBars')+'</span><span>'+t('dmTableLast')+'</span><span></span></div>'+
+        syms.slice().sort(symListSort).map(item=>{
+          const t1=item.m5?.t2 || item.d1?.t2 || item.completeThrough;
+          const n5=item.m5?.n || 0, nd=item.d1?.n || 0;
+          return `<div class="dmsymrow"><span>${dmSymLabel(item.short,item.sym)}</span><span class="num">${faNum(n5)} + ${faNum(nd)}</span><span class="num">${t1?faDateLong(t1):'—'}</span><span></span></div>`;
         }).join('');
-    } else {
-      tbl.innerHTML = `<p class="hint">${t('manifestMissing')} — ${t('dmNewHint')}</p>`;
-    }
-    wrap.appendChild(tbl);
-
-    const btnRow = document.createElement('div');
-    btnRow.className = 'dmbtnrow';
-    btnRow.innerHTML = `
-      <button class="mini gold" id="dmUpdAll" ${syms.length ? '' : 'disabled'}>${t('dmUpdateAll')}</button>
-      <button class="mini" id="dmReload">${t('dmReloadList')}</button>
-      <a class="mini ghost" href="/admin" target="_blank" style="text-decoration:none;text-align:center">${t('adminLink')}</a>`;
-    wrap.appendChild(btnRow);
-
-    /* --- کاتالوگ دریافت چارت جدید --- */
-    const cat = document.createElement('div');
-    cat.className = 'dmcatalog';
-    cat.innerHTML = `<h4>${t('dmNewCharts')}</h4><p class="hint">${t('dmNewHint')}</p>`;
-    for (const grp of DATA_CATALOG) {
-      const catName = t('dmCat' + grp.cat.charAt(0).toUpperCase() + grp.cat.slice(1));
-      const chips = grp.items.map(it => {
-        const short = dmShort(it.sym);
-        const has = installed.has(short);
-        const lbl = (typeof I18n !== 'undefined' && I18n.lang === 'en') ? it.en : it.fa;
-        return `<label class="dmchip ${has ? 'dmhave' : ''}" title="${has ? t('dmInstalled') : ''}">
-          <input type="checkbox" data-catsym="${it.sym}" data-catsrc="${it.src}" ${has ? 'disabled' : ''}>
-          <span>${lbl}</span>${has ? `<small>${t('dmInstalled')}</small>` : ''}
-        </label>`;
-      }).join('');
-      cat.insertAdjacentHTML('beforeend',
-        `<div class="dmcatchip"><b>${catName}</b><div class="dmchips">${chips}</div></div>`);
-    }
-    cat.insertAdjacentHTML('beforeend',
-      `<button class="mini gold" id="dmDlSel" style="width:100%;margin-top:10px">${t('dmDownloadSel')}</button>`);
-    wrap.appendChild(cat);
-
-    /* --- پروکسی اختیاری --- */
-    const px = document.createElement('div');
-    px.className = 'dmproxy';
-    px.innerHTML = `<h4>${t('dmProxyTitle')}</h4>
-      <p class="hint">${t('dmProxyHint')}</p>
-      <div class="dmpxrow">
-        <input type="text" id="dmProxyInput" placeholder="${t('dmProxyPh')}" dir="ltr">
-        <button class="mini" id="dmProxySave">${t('dmProxySave')}</button>
-      </div>`;
-    wrap.appendChild(px);
-
-    /* --- ناحیهٔ وضعیت زنده --- */
-    const st = document.createElement('div');
-    st.id = 'dmStatus';
-    st.className = 'hint dmstatus';
-    wrap.appendChild(st);
-
-    const setSt = txt => { st.textContent = txt; };
-    const localDeveloperHost = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
-    if (!localDeveloperHost) {
-      // Market-data management is a local Python developer utility, never a production API feature.
-      health.textContent = DataStore.manifest ? t('dmManifestOk') : t('manifestMissing');
-      cat.hidden = true;
-      px.hidden = true;
-      btnRow.querySelector('#dmUpdAll').disabled = true;
-      btnRow.querySelector('#dmReload').hidden = true;
-      btnRow.querySelector('a').hidden = true;
-      tbl.querySelectorAll('[data-updsym]').forEach(button => { button.disabled = true; button.title = 'Update datasets with the local Python developer tool.'; });
-      st.textContent = 'Production is static-only. Update datasets locally with tools/download_data.py and publish the generated data assets.';
-      return wrap;
-    }
-
-    /* سلامت سرور + وضعیت پروکسی فعلی */
-    (async () => {
-      try {
-        const j = await (await fetch('/api/config')).json();
-        px.querySelector('#dmProxyInput').value = j.proxy || '';
-        const chips = [];
-        chips.push(DataStore.manifest ? t('dmManifestOk') : t('dmManifestBad'));
-        try {
-          const h = await (await fetch('/api/health')).json();
-          chips.push(`${t('dmDisk')}: ${faNum(h.diskFreeMB)}MB`);
-          chips.push(h.direct ? t('dmSrcDirect') : (h.proxy ? t('dmSrcProxy') : t('dmSrcNone')));
-        } catch (e) {}
-        health.querySelector('#dmHealthChips').innerHTML =
-          chips.map(c => `<span class="dmchipstat">${c}</span>`).join('');
-      } catch (e) {
-        health.querySelector('#dmHealthChips').textContent = t('updNoServer');
-      }
-    })();
-
-    /* به‌روزرسانی یک نماد + نظرسنجی وضعیت */
-    function startUpdate(sym, short, btn) {
-      if (btn) btn.disabled = true;
-      return fetch('/api/update/' + encodeURIComponent(sym), {method: 'POST'})
-        .then(r => r.json().catch(() => ({})))
-        .then(j => {
-          if (!j.ok) { setSt(t('errWord') + (j.error || t('updErr'))); if (btn) btn.disabled = false; return false; }
-          return pollJob(short, btn);
-        })
-        .catch(() => { setSt(t('updNoServer')); if (btn) btn.disabled = false; return false; });
-    }
-    function pollJob(jobKey, btn) {
-      return new Promise(resolve => {
-        const timer = setInterval(async () => {
-          try {
-            const s = await (await fetch('/api/update-status/' + encodeURIComponent(jobKey))).json();
-            if (s.state === 'running') { setSt(t('updRun')); return; }
-            clearInterval(timer);
-            if (btn) btn.disabled = false;
-            resolve(s.state === 'done');
-          } catch (e) { clearInterval(timer); setSt(t('updNoConn')); if (btn) btn.disabled = false; resolve(false); }
-        }, 1500);
-      });
-    }
-    async function refreshData() {
-      try { await DataStore.init(); } catch (e) {}
-      for (const k of Object.keys(DataStore.cache || {})) delete DataStore.cache[k];
-      fillSymbolSelect();
-      if (typeof fillBacktestSyms === 'function') fillBacktestSyms();
-      renderSettings();
-      /* اگر اپ در حالت «بدون داده» بوت شده بود و حالا داده رسید، یک رفرشِ کامل
-         بوت را کامل می‌کند (لایسنرها و چارت) */
-      if (!S.loaded && DataStore.manifest && (DataStore.manifest.symbols || []).length) {
-        toast(t('dmUpdDone'), 1800);
-        setTimeout(() => location.reload(), 1100);
-      }
-    }
-
-    wrap.querySelectorAll('[data-updsym]').forEach(b =>
-      b.addEventListener('click', async () => {
-        const ok = await startUpdate(b.dataset.updsym, b.dataset.short, b);
-        if (ok) {
-          await refreshData();
-          toast(t('dmUpdDone'));
-          setSt(t('dmUpdDone'));
-        }
-      }));
-
-    btnRow.querySelector('#dmUpdAll').addEventListener('click', async () => {
-      const btn = btnRow.querySelector('#dmUpdAll');
-      const list = ((DataStore.manifest && DataStore.manifest.symbols) || []).slice();
-      btn.disabled = true;
-      const failed = [];
-      for (const s of list) {
-        setSt(`${t('dmAdding')} ${dmSymLabel(s.short, s.sym)}…`);
-        const ok = await startUpdate(s.sym, s.short, null);
-        if (!ok) failed.push(s.sym);
-      }
-      btn.disabled = false;
-      const msg = failed.length ? `${t('dmUpdFailSym')} ${failed.join(', ')}` : t('dmUpdDone');
-      await refreshData();
-      toast(msg, 3500);
-      setSt(msg);
+    } else table.innerHTML=`<p class="hint">${t('manifestMissing')}</p>`;
+    wrap.append(table);
+    const actions=document.createElement('div'); actions.className='dmbtnrow';
+    const cache=document.createElement('button'); cache.className='mini gold'; cache.textContent=I18n?.lang==='en'?'Cache current dataset':'ذخیرهٔ دادهٔ فعلی';
+    cache.addEventListener('click',async()=>{
+      try { const pack=S.pack || await DataStore.load(syms[0]?.short || DataStore.SYMBOLS[0].key); await OfflineStore.putDataset(pack.key,pack); cache.textContent=I18n?.lang==='en'?'Cached':'ذخیره شد'; }
+      catch(e) { toast(e.message,4000); }
     });
-
-    btnRow.querySelector('#dmReload').addEventListener('click', async () => {
-      await refreshData();
-      setSt(t('symbolsUpdated'));
+    const reload=document.createElement('button'); reload.className='mini'; reload.textContent=t('dmReloadList');
+    reload.addEventListener('click',async()=>{
+      try { await DataStore.init(); for(const key of Object.keys(DataStore.cache)) delete DataStore.cache[key]; await loadSymbol(S.pack?.key || syms[0]?.short || 'btc',true); renderSettings(); toast(t('symbolsUpdated')); }
+      catch(e) { toast(e.message,4000); }
     });
-
-    cat.querySelector('#dmDlSel').addEventListener('click', async () => {
-      const sel = [...cat.querySelectorAll('input[data-catsym]:checked')];
-      if (!sel.length) { setSt(t('dmSelNone')); return; }
-      const btn = cat.querySelector('#dmDlSel');
-      btn.disabled = true;
-      const added = [], failed = [];
-      for (const cb of sel) {
-        const sym = cb.dataset.catsym, src = cb.dataset.catsrc;
-        setSt(`${t('dmAdding')} ${sym}…`);
-        try {
-          const r = await fetch('/api/symbols/add', {
-            method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({sym, source: src})});
-          const j = await r.json().catch(() => ({}));
-          if (!j.ok) { failed.push(sym); continue; }
-          const ok = await pollJob(j.job || ('_' + sym), null);
-          (ok ? added : failed).push(sym);
-        } catch (e) { failed.push(sym); }
-      }
-      btn.disabled = false;
-      const msg = (added.length ? `${t('dmAdded')} ${added.join('، ')}  ` : '') +
-                  (failed.length ? `${t('dmAddFail')} ${failed.join('، ')}` : '');
-      await refreshData();
-      toast(msg || t('dmSelNone'), 4000);
-      setSt(msg);
-    });
-
-    px.querySelector('#dmProxySave').addEventListener('click', async () => {
-      const inp = px.querySelector('#dmProxyInput');
-      const addr = inp.value.trim();
-      if (addr && !/^https?:\/\/[\w.\-:]+$/.test(addr)) { setSt(t('dmProxyBad')); return; }
-      try {
-        const r = await fetch('/api/config', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({proxy: addr})});
-        const j = await r.json().catch(() => ({}));
-        if (j.ok) { setSt(addr ? t('dmProxySaved') : t('dmProxyCleared')); renderSettings(); }
-        else setSt(t('errWord') + (j.error || ''));
-      } catch (e) { setSt(t('updNoServer')); }
-    });
-
+    actions.append(cache,reload); wrap.append(actions);
+    const help=document.createElement('p'); help.className='hint dmstatus';
+    help.textContent=I18n?.lang==='en'
+      ? 'Datasets ship as static files. Use python tools/download_data.py in local development to rebuild them; production has no data-update server.'
+      : 'داده‌ها به‌صورت فایل ایستا ارائه می‌شوند. برای بازسازی آن‌ها ابزار محلی tools/download_data.py را اجرا کنید؛ نسخهٔ انتشار سرور به‌روزرسانی ندارد.';
+    wrap.append(help);
     return wrap;
   }
 
   async function init() {
+    if (typeof Errors !== 'undefined') Errors.init();
+    if (!['localhost','127.0.0.1','::1'].includes(location.hostname)) document.getElementById('btnAdminLink')?.setAttribute('hidden','');
     /* زبانِ ذخیره‌شدهٔ رابط را قبل از هر رندری اعمال کن */
     try {
       if (typeof I18n !== 'undefined') {
@@ -1176,8 +980,8 @@ const App = (() => {
     if (typeof Program !== 'undefined') Program.init();
     if (typeof Mentor !== 'undefined') Mentor.init();
     if (typeof Scenarios !== 'undefined') Scenarios.init();
-    renderSettings();
-    autoBackup();
+    // The full settings form is hidden at startup; render it lazily when the
+    // user opens Settings instead of blocking first paint with hundreds of rows.
 
     /* دکمهٔ تنظیمات حتی در حالت «بدون داده» باید باز شود — راهِ کاربر برای
        رفتن به بخش «مدیریت داده و چارت‌ها» و دانلود دادهٔ اولیه همین است.
@@ -1185,7 +989,13 @@ const App = (() => {
     document.getElementById('btnSettingsTab').addEventListener('click', openSettingsPage);
     document.getElementById('btnSetExit').addEventListener('click', closeSettingsPage);
 
-    const man = await DataStore.init();
+    let man;
+    try { man = await DataStore.init(); }
+    catch (error) {
+      showMsg(t('noData') + ' — ' + error.message, true);
+      Errors.report(error,'market-data-init');
+      return;
+    }
     if (!man || !(man.symbols || []).length) {
       showMsg(t('noData'), true);
       return;
@@ -1482,6 +1292,7 @@ const App = (() => {
     /* کیبورد */
     window.addEventListener('keydown', e => {
       if (e.target && typeof e.target.matches === 'function' && e.target.matches('input, select, textarea')) return;
+      if (e.key !== 'Escape' && e.target?.closest?.('button, a, [role="tab"], [role="option"]')) return;
       if (e.key === 'Escape') {
         /* صفحهٔ تنظیمات باز است → Esc هم آن را می‌بندد */
         const sp = document.getElementById('settingsPage');
@@ -1553,40 +1364,6 @@ const App = (() => {
     }
     Chart.setOffsetBars(+document.getElementById('rpOffset').value);
     S.loaded = true;
-  }
-
-  /* ---------- پشتیبان روزانهٔ خودکار + شمارندهٔ استفاده روی سرور محلی ---------- */
-  function usageCounters() {
-    const c = {trades: (typeof Trade !== 'undefined') ? Trade.wallet.trades : 0};
-    try {
-      const d = JSON.parse(localStorage.getItem('tr-drills-stats') || '{}');
-      c.drills = (d.call?.n || 0) + (d.pattern?.n || 0) + (d.level?.n || 0);
-    } catch (e) { c.drills = 0; }
-    try {
-      const p = JSON.parse(localStorage.getItem('tr-prop') || '{}');
-      c.propAttempts = (p.history || []).length;
-    } catch (e) { c.propAttempts = 0; }
-    c.guessBest = (typeof Trade !== 'undefined') ? Trade.wallet.bestStreak : 0;
-    return c;
-  }
-
-  async function autoBackup() {
-    // Server-side usage counters/backups are restricted to the local developer server.
-    if (!['localhost', '127.0.0.1', '::1'].includes(location.hostname)) return;
-    try {
-      /* شمارنده‌ها هر بار بازِ اپ به‌روز می‌شوند (سبک، بی‌خطر) */
-      await fetch('/api/stats', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({counters: usageCounters()})});
-    } catch (e) { /* سرور در دسترس نیست — بی‌سروصدا */ }
-    if (!Settings.get('admin.autoBackup')) return;
-    try {
-      const flag = localStorage.getItem('tr-autobackup-day');
-      const today = Journal.dayKey(Date.now());
-      if (flag === today) return;
-      localStorage.setItem('tr-autobackup-day', today);
-      const body = Journal.exportAll(false);
-      await fetch('/api/backups', {method: 'POST', headers: {'Content-Type': 'application/json'}, body});
-    } catch (e) { /* سرور یا پنل در دسترس نیست — بی‌سروصدا */ }
   }
 
   function modal(html) {

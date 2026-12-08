@@ -293,6 +293,14 @@ const Journal = (() => {
   ];
 
   function exportAll(includeAIKey) {
+    if (typeof StorageManager !== 'undefined') {
+      const obj=JSON.parse(StorageManager.createBackup(includeAIKey));
+      obj.v=2;
+      obj.wallet=(typeof Trade !== 'undefined') ? Trade.wallet : undefined;
+      obj.notes=notes;
+      obj.settings=(typeof Settings !== 'undefined') ? Settings.DEFS : undefined;
+      return JSON.stringify(obj,null,2);
+    }
     const obj = {
       v: 2, exportedAt: new Date().toISOString(),
       wallet: (typeof Trade !== 'undefined') ? Trade.wallet : undefined,
@@ -305,34 +313,35 @@ const Journal = (() => {
       const raw = localStorage.getItem(k);
       if (raw != null) obj.stores[k] = raw;
     }
-    if (includeAIKey) {
-      const ai = localStorage.getItem('tr-ai-settings');
-      if (ai != null) obj.stores['tr-ai-settings'] = ai;
-    }
+    if (includeAIKey && localStorage.getItem('tr-ai-settings') != null)
+      obj.stores['tr-ai-settings']=localStorage.getItem('tr-ai-settings');
     return JSON.stringify(obj, null, 2);
   }
 
   function parseImport(text) {
-    const obj = JSON.parse(text);
-    if (!obj || !obj.wallet || typeof obj.wallet.bal !== 'number')
+    let obj;
+    try { obj=JSON.parse(text); } catch (_) { throw new Error(t('j.badFile')); }
+    if (!obj || !obj.wallet || !Number.isFinite(obj.wallet.bal) || obj.wallet.bal<0)
       throw new Error(t('j.badFile'));
-    if (obj.v !== 1 && obj.v !== 2)
-      throw new Error(t('j.badVer'));
+    if (obj.v !== 1 && obj.v !== 2) throw new Error(t('j.badVer'));
+    if (typeof StorageManager !== 'undefined') StorageManager.preview(text);
+    else if (obj.v===2 && (!obj.stores || typeof obj.stores!=='object')) throw new Error(t('j.badFile'));
     return obj;
   }
 
   /* اعمال فایل v2 روی localStorage (بازگشت به همهٔ ماژول‌ها با رفرش صفحه) */
-  function applyImport(obj) {
+  function applyImport(obj, options={}) {
+    if (typeof StorageManager !== 'undefined') {
+      const result=StorageManager.restore(JSON.stringify(obj),options);
+      if (!result.ok) throw new Error(result.error || t('j.importErr'));
+      return result;
+    }
     localStorage.setItem('tr-wallet-v2', JSON.stringify(obj.wallet));
     localStorage.setItem(NOTEKEY, JSON.stringify(obj.notes || {}));
     if (obj.v === 2 && obj.stores) {
       for (const [k, raw] of Object.entries(obj.stores)) {
-        if (k === 'tr-ai-settings') continue;    /* کلید AI فقط با فایل opt-inدار */
+        if (k === 'tr-ai-settings' && !options.includeSensitive) continue;
         try { localStorage.setItem(k, raw); } catch (e) {}
-      }
-      if (obj.stores['tr-ai-settings'] != null) {
-        /* فقط اگر کاربر آگاهانه کلید را در فایل گذاشته باشد */
-        try { localStorage.setItem('tr-ai-settings', obj.stores['tr-ai-settings']); } catch (e) {}
       }
     }
   }
@@ -386,8 +395,26 @@ const Journal = (() => {
     return (typeof Trade !== 'undefined') ? Trade.wallet.history : [];
   }
 
+  function renderJournalRecords(hist) {
+    const notes=$('journalNotes'), list=$('tradeList');
+    if (!notes || !list) return;
+    notes.innerHTML=hist.slice(0,40).map(h=>`
+      <div class="journal-note">
+        <label for="note-${esc(h.id)}">${esc(typeof I18n!=='undefined'?I18n.symName(h.sym,h.symName):(h.symName || h.sym))} · ${faDateTime(h.ts)} · ${fmtMoney(h.pnl,2)}$</label>
+        <textarea id="note-${esc(h.id)}" data-note-id="${esc(h.id)}" maxlength="2000" placeholder="${t('coach.notePh')}">${esc(noteOf(h.id))}</textarea>
+      </div>`).join('') || `<p class="hint">${t('j.noTrades')}</p>`;
+    notes.querySelectorAll('[data-note-id]').forEach(input=>input.addEventListener('change',()=>setNote(input.dataset.noteId,input.value.slice(0,2000))));
+    list.innerHTML=hist.slice(0,40).map(h=>`
+      <div class="tradecard">
+        <div class="posrow"><b class="${h.dir==='long'?'up':'down'}">${h.dir==='long'?'▲':'▼'} ${esc(typeof I18n!=='undefined'?I18n.symName(h.sym,h.symName):(h.symName || h.sym))}</b>
+          <span class="num ${h.pnl>=0?'up':'down'}">${fmtMoney(h.pnl,2)}$ · ${(h.r>=0?'+':'−')+faNum(Math.abs(h.r||0).toFixed(2))}R</span></div>
+        <div class="posrow sub"><span>${fmtPrice(h.entry,h.prec)} → ${fmtPrice(h.exit,h.prec)}</span><span>${reasonLabel(h.reason)} · ${faDateTime(h.ts)}</span></div>
+      </div>`).join('') || `<p class="hint">${t('j.noTrades')}</p>`;
+  }
+
   function renderAll() {
     const hist = activeHistory();
+    renderJournalRecords(hist);
     const st = stats(hist);
     renderRDist(hist);
     renderStreaks(hist);
@@ -652,23 +679,29 @@ const Journal = (() => {
     if (sel) sel.addEventListener('change', renderAll);
     const btnExp = $('btnJExport'), btnImp = $('btnJImport'), file = $('jImportFile');
     if (btnExp) btnExp.addEventListener('click', () => {
-      download(exportAll(false), 'trader-replay-backup.json', 'application/json');
+      const include=!!$('includeAIKey')?.checked;
+      if (include && !confirm('Include the stored AI API key in this plaintext backup? Protect the downloaded file.')) return;
+      download(exportAll(include), 'trader-replay-backup.json', 'application/json');
     });
     if (btnImp && file) btnImp.addEventListener('click', () => file.click());
-    if (file) file.addEventListener('change', () => {
+    if (file) file.addEventListener('change', async () => {
       const f = file.files[0];
       if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        try {
-          const obj = parseImport(String(rd.result));
-          applyImport(obj);
-          toast(t('j.restored'));
-          setTimeout(() => location.reload(), 800);
-        } catch (e) { toast(t('j.importErr') + e.message, 4000); }
-      };
-      rd.readAsText(f);
-      file.value = '';
+      try {
+        if (f.size>20*1024*1024) throw new Error(t('j.badFile'));
+        const text=await f.text();
+        const obj=parseImport(text);
+        const preview=typeof StorageManager!=='undefined'?StorageManager.preview(text):null;
+        const summary=preview?Object.entries(preview.categories).filter(([,n])=>n).map(([k,n])=>`${k}: ${n}`).join(' · '):'v'+obj.v;
+        if (!confirm(`Validated backup: ${summary}.\n\nMerge it into this browser? A recovery copy will be saved first.`)) return;
+        let includeSensitive=false;
+        if (preview?.hasSensitive) includeSensitive=confirm('This backup contains an AI API key. Restore that secret too? Cancel keeps your current key unchanged.');
+        const result=applyImport(obj,{includeSensitive});
+        if (result && result.ok===false) throw new Error(result.error);
+        toast(t('j.restored'));
+        setTimeout(() => location.reload(), 800);
+      } catch (e) { toast(t('j.importErr') + e.message, 4000); }
+      finally { file.value=''; }
     });
     const btnCsv = $('btnJCsv');
     if (btnCsv) btnCsv.addEventListener('click', () => {
@@ -687,7 +720,7 @@ const Journal = (() => {
   }
 
   /* ---------- توزیع R (میله‌های SVG) ---------- */
-  function renderRDist(hist) {
+  function renderRDist(hist=activeHistory()) {
     const svg = $('rDist');
     const lab = $('rDistLbl');
     if (!svg) return;
@@ -709,7 +742,7 @@ const Journal = (() => {
   }
 
   /* ---------- رشته‌های برد/باخت ---------- */
-  function renderStreaks(hist) {
+  function renderStreaks(hist=activeHistory()) {
     const box = $('streakBox');
     if (!box) return;
     const s = streaks(hist);

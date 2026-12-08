@@ -1,108 +1,107 @@
-/* data.js — لودر دادهٔ فشرده و مدیریت نمادها */
+/* data.js — static market-data loader. Production never calls an application API. */
 'use strict';
 
-const SYMBOLS = [
-  {key: 'btc',    sym: 'BTCUSDT',  name: 'بیت‌کوین',     icon: '₿',  prec: 1, pip: 0.1,    lot: 1,      qtyName: '', },
-  {key: 'paxg',   sym: 'PAXGUSDT', name: 'طلا (PAXG)',   icon: 'Au', prec: 2, pip: 0.01,   lot: 1,      qtyName: 'اونس'},
-  {key: 'eth',    sym: 'ETHUSDT',  name: 'اتریوم',       icon: 'Ξ',  prec: 2, pip: 0.01,   lot: 1,      qtyName: 'اتریوم'},
-  {key: 'eurusd', sym: 'EURUSDT',  name: 'یورو/دلار',    icon: '€',  prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'goldf',  sym: 'GC=F',     name: 'طلا فیوچرز',   icon: 'G',  prec: 1, pip: 0.1,    lot: 100,    qtyName: 'لات'},
-  {key: 'oil',    sym: 'CL=F',     name: 'نفت WTI',      icon: '🛢',  prec: 2, pip: 0.01,   lot: 100,    qtyName: 'لات'},
-  {key: 'sol',    sym: 'SOLUSDT',  name: 'سولانا',       icon: '◎',  prec: 2, pip: 0.01,   lot: 1,      qtyName: ''},
-  {key: 'xrp',    sym: 'XRPUSDT',  name: 'ریپل',         icon: '✕',  prec: 4, pip: 0.0001, lot: 1,      qtyName: ''},
-  {key: 'doge',   sym: 'DOGEUSDT', name: 'دوج‌کوین',     icon: 'Ð',  prec: 5, pip: 0.00001,lot: 1,      qtyName: ''},
-  {key: 'ada',    sym: 'ADAUSDT',  name: 'کاردانو',      icon: '₳',  prec: 4, pip: 0.0001, lot: 1,      qtyName: ''},
-  {key: 'eurusdx',sym: 'EURUSD=X', name: 'یورو/دلار (فارکس)', icon: '€', prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'gbpusd', sym: 'GBPUSD=X', name: 'پوند/دلار',    icon: '£',  prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'usdjpy', sym: 'USDJPY=X', name: 'دلار/ین',      icon: '¥',  prec: 3, pip: 0.001,  lot: 100000, qtyName: 'لات'},
-  {key: 'dji',    sym: '^DJI',     name: 'داو جونز',     icon: '🏭', prec: 2, pip: 1,      lot: 1,      qtyName: ''},
-  {key: 'ndx',    sym: '^NDX',     name: 'نزدک ۱۰۰',     icon: '💻', prec: 2, pip: 1,      lot: 1,      qtyName: ''},
-  // --- جدید: فارکس طلا/نقره و جفت‌ارزهای ماژور ---
-  {key: 'xauusd', sym: 'GC=F',     name: 'طلا فارکس (XAUUSD)',  icon: '🥇', prec: 1, pip: 0.1,    lot: 100,    qtyName: 'اونس'},
-  {key: 'xagusd', sym: 'SI=F',     name: 'نقره فارکس (XAGUSD)', icon: '🥈', prec: 3, pip: 0.001,  lot: 5000,   qtyName: 'اونس'},
-  {key: 'btcusd', sym: 'BTC-USD',  name: 'بیت‌کوین USD',       icon: '₿',  prec: 3, pip: 1,      lot: 1,      qtyName: ''},
-  {key: 'ethusd', sym: 'ETH-USD',  name: 'اتریوم USD',        icon: 'Ξ',  prec: 3, pip: 0.1,    lot: 1,      qtyName: ''},
-  {key: 'gbpusdx',sym: 'GBPUSD=X', name: 'پوند/دلار (فارکس)',  icon: '£',  prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'usdjpyx',sym: 'USDJPY=X', name: 'دلار/ین (فارکس)',    icon: '¥',  prec: 5, pip: 0.001,  lot: 100000, qtyName: 'لات'},
-  {key: 'audusd', sym: 'AUDUSD=X', name: 'دلار استرالیا/دلار', icon: '🇦🇺', prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'usdchf', sym: 'USDCHF=X', name: 'دلار/فرانک سوئیس',   icon: '🇨🇭', prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  {key: 'usdcad', sym: 'USDCAD=X', name: 'دلار/دلار کانادا',   icon: '🇨🇦', prec: 5, pip: 0.0001, lot: 100000, qtyName: 'لات'},
-  // --- قابل دریافت از بخش «مدیریت داده» در تنظیمات ---
-  {key: 'bnb',    sym: 'BNBUSDT',  name: 'بایننس کوین',   icon: '🔶', prec: 2, pip: 0.01,    lot: 1,      qtyName: ''},
-  {key: 'link',   sym: 'LINKUSDT', name: 'چین‌لینک',      icon: '🔗', prec: 3, pip: 0.001,   lot: 1,      qtyName: ''},
-  {key: 'ltc',    sym: 'LTCUSDT',  name: 'لایت‌کوین',     icon: 'Ł',  prec: 2, pip: 0.01,    lot: 1,      qtyName: ''},
-  {key: 'avax',   sym: 'AVAXUSDT', name: 'آوالانچ',       icon: '🔺', prec: 3, pip: 0.001,   lot: 1,      qtyName: ''},
-  {key: 'ngf',    sym: 'NG=F',     name: 'گاز طبیعی',     icon: '🔥', prec: 3, pip: 0.001,   lot: 10000,  qtyName: 'لات'},
-  {key: 'bzf',    sym: 'BZ=F',     name: 'نفت برنت',      icon: '🛢', prec: 2, pip: 0.01,    lot: 100,    qtyName: 'لات'},
-  {key: 'spx',    sym: '^GSPC',    name: 'اس‌اندپی ۵۰۰',  icon: '📊', prec: 2, pip: 1,       lot: 1,      qtyName: ''},
-  {key: 'ixic',   sym: '^IXIC',    name: 'نزدک ترکیبی',   icon: '💻', prec: 2, pip: 1,       lot: 1,      qtyName: ''},
-];
+const SYMBOLS = Market.INSTRUMENTS.map(item => Object.assign({}, item, {
+  lot:item.contractSize || 1, qtyName:item.positionUnit,
+}));
 
 const DataStore = {
   manifest: null,
-  cache: {},   // key -> {m5: rows, d1: rows, info}
-  loading: {}, // key -> Promise
+  cache: {},
+  loading: {},
+  reports: {},
 
   async init() {
-    // مانیفست ساده (json) را اول امتحان کن؛ اگر نبود gz را باز کن
+    let manifest;
     try {
-      const r = await fetch('data/manifest.json');
-      if (r.ok) { this.manifest = await r.json(); return this.manifest; }
-    } catch (e) { /* فایل ساده نیست */ }
-    const m = await this.fetchGz('data/manifest.json.gz');
-    this.manifest = m;
-    return m;
+      const response = await fetch('data/manifest.json', {cache:'no-cache'});
+      if (response.ok) manifest = await response.json();
+    } catch (_) { /* gzip manifest is the static fallback */ }
+    if (!manifest) manifest = await this.fetchGz('data/manifest.json.gz');
+    this.validateManifest(manifest);
+    this.manifest = manifest;
+    return manifest;
+  },
+
+  validateManifest(manifest) {
+    if (!manifest || !Array.isArray(manifest.symbols)) throw new Error('Invalid market-data manifest');
+    const keys = new Set(), symbols = new Set();
+    for (const entry of manifest.symbols) {
+      if (!entry || !entry.short || !entry.sym) throw new Error('Manifest symbol is missing short/symbol');
+      if (!/^[a-z0-9_-]+$/i.test(entry.short)) throw new Error('Manifest symbol key is unsafe');
+      const key = Market.canonicalKey(entry.short);
+      const meta = Market.instrument(key);
+      if (!meta) throw new Error(`Manifest instrument is not registered: ${entry.short}`);
+      if (Market.canonicalKey(entry.sym) !== key) throw new Error(`Manifest source/key mismatch: ${entry.sym} → ${key}`);
+      for (const tf of ['m5','d1']) {
+        const stats = entry[tf];
+        if (!stats || !Number.isInteger(stats.n) || stats.n <= 0 || !Number.isFinite(stats.t0) || !Number.isFinite(stats.t1))
+          throw new Error(`Manifest ${key} ${tf} coverage is invalid`);
+        const file = entry.files?.[tf];
+        if (!file || !Number.isInteger(file.bytes) || file.bytes <= 0 || !/^[a-f0-9]{64}$/i.test(file.sha256 || ''))
+          throw new Error(`Manifest ${key} ${tf} file integrity metadata is missing`);
+      }
+      if (keys.has(key)) throw new Error(`Duplicate instrument mapping in manifest: ${entry.short} → ${key}`);
+      if (symbols.has(entry.sym)) throw new Error(`Duplicate source symbol in manifest: ${entry.sym}`);
+      keys.add(key); symbols.add(entry.sym);
+    }
   },
 
   async fetchGz(url) {
-    // Static hosting serves the original .gz asset; decompression happens locally.
-    // Market-data requests never depend on a server endpoint.
-    const isGz = url.endsWith('.gz');
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ← ' + url);
-    const buf = await resp.arrayBuffer();
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status} ← ${url}`);
+    const buffer = await response.arrayBuffer();
     let text;
-    if (isGz) {
-      if (typeof DecompressionStream === 'undefined')
-        throw new Error('مرورگر DecompressionStream ندارد');
-      const ds = new DecompressionStream('gzip');
-      const stream = new Blob([buf]).stream().pipeThrough(ds);
+    if (url.endsWith('.gz')) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('This browser does not support gzip decompression');
+      const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
       text = await new Response(stream).text();
-    } else {
-      text = new TextDecoder().decode(buf);
-    }
+    } else text = new TextDecoder().decode(buffer);
     return JSON.parse(text);
   },
 
   async load(key) {
+    key = Market.canonicalKey(key);
     if (this.cache[key]) return this.cache[key];
     if (this.loading[key]) return this.loading[key];
     this.loading[key] = (async () => {
-      const info = (this.manifest.symbols || []).find(s => s.short === key);
-      if (!info) throw new Error('نماد در مانیفست نیست: ' + key);
-      const [m5, d1] = await Promise.all([
-        this.fetchGz(`data/${key}-5m.json.gz`),
-        this.fetchGz(`data/${key}-1d.json.gz`),
-      ]);
-      const meta = (typeof SYMBOLS !== 'undefined') ? SYMBOLS.find(s => s.key === key) : null;
+      const info = (this.manifest?.symbols || []).find(item => Market.canonicalKey(item.short) === key);
+      if (!info) throw new Error(`Symbol is not in the manifest: ${key}`);
+      let m5, d1, source = 'network';
+      try {
+        [m5,d1] = await Promise.all([
+          this.fetchGz(`data/${key}-5m.json.gz`),
+          this.fetchGz(`data/${key}-1d.json.gz`),
+        ]);
+      } catch (networkError) {
+        const stored = typeof OfflineStore !== 'undefined' ? await OfflineStore.getDataset(key).catch(() => null) : null;
+        if (!stored) throw networkError;
+        m5 = {rows:stored.m5}; d1 = {rows:stored.d1}; source = 'indexeddb';
+      }
+      const m5Report = Market.validateOHLC(m5.rows, {expectedMs:3e5, completedThrough:info.completeThrough});
+      const d1Report = Market.validateOHLC(d1.rows, {expectedMs:864e5, completedThrough:info.completeThrough});
+      if (!m5Report.valid) throw new Error(`${key} 5m data failed validation: ${m5Report.errors[0]}`);
+      if (!d1Report.valid) throw new Error(`${key} 1d data failed validation: ${d1Report.errors[0]}`);
+      const meta = Market.instrument(key);
       const pack = {
-        info: meta ? Object.assign({}, info,
-          {name: info.name ?? meta.name, icon: info.icon ?? meta.icon}) : info,
-        key,
-        m5: m5.rows, d1: d1.rows,
-        prec: m5.prec != null ? m5.prec : (info.prec != null ? info.prec : 2),
+        info:Object.assign({}, info, meta ? {name:info.name || meta.name, nameEn:meta.nameEn, icon:info.icon || meta.icon} : {}),
+        key, m5:m5.rows, d1:d1.rows,
+        prec:m5.prec ?? info.prec ?? meta?.prec ?? 2,
+        reports:{m5:m5Report,d1:d1Report}, source,
       };
       this.cache[key] = pack;
-      delete this.loading[key];
+      this.reports[key] = pack.reports;
+      if (source === 'network' && typeof OfflineStore !== 'undefined') {
+        OfflineStore.putDataset(key, pack).catch(() => {}); // quota failure must not block chart use
+      }
       return pack;
     })();
-    return this.loading[key];
+    try { return await this.loading[key]; }
+    finally { delete this.loading[key]; }
   },
 
-  /* کندل آخر (برای ادامهٔ ریپلی تا الان) */
   lastTs(pack, tf) {
-    if (tf === '5m') return pack.m5.length ? pack.m5[pack.m5.length - 1][0] : 0;
-    if (tf === '1d') return pack.d1.length ? pack.d1[pack.d1.length - 1][0] : 0;
-    return 0;
+    const rows = tf === '1d' ? pack.d1 : pack.m5;
+    return rows.length ? rows[rows.length - 1][0] : 0;
   },
 };

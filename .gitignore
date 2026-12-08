@@ -4,6 +4,12 @@ data/_download_log.txt
 data/_tmp_*
 data/config.json
 
+# --- local test/browser artifacts ---
+node_modules/
+test-results/
+playwright-report/
+lighthouse-report.html
+
 # --- OS / editor junk ---
 .DS_Store
 Thumbs.db

@@ -18,12 +18,12 @@ const Chart = (() => {
     onDirty: null,
   };
   const UP = '#26a69a', DOWN = '#ef5350';
-  const GRID = 'rgba(120,140,170,.06)', GRID_STRONG = 'rgba(120,140,170,.14)';
-  const TXT = '#9598a1', TXT_DIM = '#787b86';
+  let GRID = 'rgba(120,140,170,.06)', GRID_STRONG = 'rgba(120,140,170,.14)';
+  let TXT = '#9598a1', TXT_DIM = '#787b86';
   const GOLD = '#d4a72c';
   const FONT = '11px Vazirmatn, Tahoma, sans-serif';
   const FONT_B = 'bold 11px Vazirmatn, Tahoma, sans-serif';
-  const AXIS_BG = '#131722', PLOT_BG = '#131722';
+  let AXIS_BG = '#131722', PLOT_BG = '#131722';
 
   const BARW_MIN = 1.6, BARW_MAX = 120;   // زوم وسیع (#5)
 
@@ -579,7 +579,19 @@ const Chart = (() => {
     dirty();
   }
 
+  function applyTheme() {
+    if (typeof getComputedStyle !== 'function') return;
+    const css=getComputedStyle(document.documentElement);
+    AXIS_BG=css.getPropertyValue('--chart-axis').trim() || AXIS_BG;
+    PLOT_BG=css.getPropertyValue('--chart-bg').trim() || PLOT_BG;
+    GRID=css.getPropertyValue('--chart-grid').trim() || GRID;
+    GRID_STRONG=css.getPropertyValue('--chart-grid-strong').trim() || GRID_STRONG;
+    TXT=css.getPropertyValue('--chart-text').trim() || TXT;
+    TXT_DIM=css.getPropertyValue('--chart-text-dim').trim() || TXT_DIM;
+    dirty();
+  }
   function init(canvas, wrap) {
+    applyTheme();
     S.canvas = canvas; S.ctx = canvas.getContext('2d'); S.wrap = wrap;
     new ResizeObserver(resize).observe(wrap);
     resize();
@@ -597,7 +609,7 @@ const Chart = (() => {
   }
 
   return {
-    init, setData, setEndIndex, setOffsetBars, resetView, setAnon, dirty,
+    init, setData, setEndIndex, setOffsetBars, resetView, setAnon, dirty, applyTheme,
     handlers: S.handlers,
     api: makeApi,
     get state() { return S; },

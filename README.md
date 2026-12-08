@@ -1,166 +1,143 @@
-# 🕯️ کوتریدر (CoTrader) — شبیه‌ساز Bar Replay با دادهٔ واقعی
+# 🕯️ کوتریدر (Co-Trader)
 
-شبیه‌ساز معامله و تمرین پرایس‌اکشن به سبک **TradingView Bar Replay** — کاملاً فارسی، آفلاین، با تاریخچهٔ واقعی بازار.
+Local-first, bilingual (فارسی/English) market-replay and trading-practice simulator. The production application is a static HTML/CSS/vanilla-JavaScript SPA with an offline-installable PWA shell. It is educational software, not a brokerage or financial-advice service.
 
-## اجرا
+## Run locally
 
-دابل‌کلیک روی `run.bat` → مرورگر خودش روی `http://localhost:8619` باز می‌شود (پیام‌های کنسول انگلیسی است).
-
-(یا دستی: `python serve.py` — سرور ساده‌ای که فایل‌ها را بدون کش می‌دهد و خودش مرورگر را باز می‌کند.)
-
-## دارایی‌ها و داده
-
-| نماد | کندل ۵ دقیقه | روزانه | منبع |
-|---|---|---|---|
-| بیت‌کوین (BTCUSDT) | ۲۴ ماه (~۲۰۱هزار کندل) | از ۲۰۱۷ | بایننس |
-| طلا PAXG (PAXGUSDT) | ۲۴ ماه | از ۲۰۱۹ | بایننس |
-| اتریوم (ETHUSDT) | ۲۴ ماه | از ۲۰۱۷ | بایننس |
-| یورو/دلار (EURUSDT) | ۲۴ ماه | از ۲۰۱۹ | بایننس |
-| طلا فیوچرز (GC=F) | ۶۰ روز | از ۲۰۰۰ | یاهو |
-| نفت WTI (CL=F) | ۶۰ روز | از ۲۰۰۰ | یاهو |
-
-تمام داده‌ها **حقیقی** و دانلودشده از API‌های رسمی‌اند (هیچ دادهٔ ساختگی در حالت عادی استفاده نمی‌شود؛ فایل‌های sample فقط برای تست اولیه بود و با دادهٔ واقعی جایگزین شده‌اند). تایم‌فریم‌های ۱۵د/۱س/۴س/روزانه در مرورگر از روی ۵ دقیقه تجمیع می‌شوند.
-
-برای به‌روزرسانی داده‌ها سه راه داری:
-
-1. **داخل خود اپ (پیشنهادی):** تنظیمات ⚙ ← بخش «📊 مدیریت داده و چارت‌ها» — به‌روزرسانی تکی/همهٔ نمادها + دریافت چارت‌های جدید از کاتالوگ (کریپتو، فارکس، فلزات، انرژی، شاخص‌ها) + تنظیم پروکسی اختیاری.
-2. خط فرمان: `python tools/download_data.py` — دانلودر **اول اتصال مستقیم را امتحان می‌کند** و اگر نشد سراغ پروکسی می‌رود.
-3. پنل مدیریت: `http://localhost:8619/admin`
-
-**افزودن نماد جدید بدون تغییر کد** (از v2):
+For a production-like static preview (no application API):
 
 ```bash
-python tools/download_data.py --add SOLUSDT              # بایننس
-python tools/download_data.py --add EURUSD=X --source yahoo   # یاهو
-python tools/download_data.py --only BTCUSDT             # فقط به‌روزرسانی یک نماد
-python tools/download_data.py --rebuild-manifest         # بازسازی مانیفست از فایل‌های موجود
+python -m http.server 8619 --bind 127.0.0.1
+# open http://localhost:8619
 ```
 
-یا راحت‌تر: از **پنل مدیریت** (`http://localhost:8619/admin`) — فرم «افزودن نماد» + دکمهٔ به‌روزرسانی برای هر نماد.
+For the retained Windows/local-development workflow, run `run.bat` or `python serve.py`. That optional Python server adds the `/admin` data-management panel and local `/api/*` utilities. It binds to loopback and is **not** part of the production deployment. The application hides its admin entry point outside localhost and the static data loader never calls `/api/*`.
 
-## پنل مدیریت (`/admin`)
+A service worker requires a secure context: `localhost` works for development; deployed PWA use requires HTTPS.
 
-`http://localhost:8619/admin` (لینکش در تب دفترچه هم هست):
+## Packaged market data
 
-- **سلامت داده:** دیسک، صحت manifest و manifest.gz، وضعیت پروکسی دانلود
-- **جدول نمادها:** تعداد کندل، بازهٔ شمسی، آخرین به‌روزرسانی، نشانگر قدیمی‌بودن + دکمهٔ به‌روزرسانی (پس‌زمینه، با گزارش زنده)
-- **افزودن نماد:** بایننس یا یاهو؛ اول بررسی، بعد دانلود در پس‌زمینه
-- **پشتیبان‌های سروری:** لیست/دانلود/حذف + پشتیبان روزانهٔ خودکار در اولین بازِ اپ (قابل‌خاموشی از تنظیمات)
-- **آمار استفاده:** تعداد ترید/دریل/چالش که اپ به سرور محلی می‌فرستد
-- **مدیریت دفترچه:** نمایش/حذف معاملات، بازنشانی مهارت‌ها/چالش/رسم‌ها — همه با تأیید دوبله
+This checkout ships one validated dataset, not the much larger historical catalog described in older versions of the README.
 
-## قابلیت‌ها
+| Instrument | 5-minute candles | Daily candles | Coverage (UTC) |
+|---|---:|---:|---|
+| BTCUSDT Spot (`btc`) | 52,992 | 184 derived | 2026-05-01 00:00 through 2026-10-31 23:55 |
 
-### هسته (مثل قبل)
+- Source snapshots: the third-party [Binance CSV mirror](https://github.com/k31737946/crypto-market-data), retrieved and validated on 2026-12-07.
+- Verified locally: expected five-minute spacing, zero gaps, zero duplicates, valid OHLCV, source SHA-256 hashes, and deterministic gzip output.
+- Not independently certified: exchange authenticity of the third-party mirror. The manifest records provenance and exact hashes rather than claiming direct exchange certification.
+- Daily candles are UTC aggregations of the packaged five-minute series; they are not a separately downloaded daily feed.
+- 15m, 1h and 4h views are aggregated in the browser from the five-minute data.
+- Other registered instruments remain supported by the calculation/UI code, but have **no packaged history in this checkout**. They must be packaged and added to the manifest before they appear as usable datasets. The historical scenario module remains in the code, but no `data/scenarios.json` is packaged, so older out-of-range scenario presets must not be treated as available data.
 
-- **ریپلی:** جلسهٔ رندوم در تاریخ، پخش کندل‌به‌کندل با سرعت ۰.۵× تا ۵۰×، گام جلو/عقب، «فاصله از لبه» مثل TV
-- **پرش به تاریخ شمسی** (مثلاً `۱۴۰۴/۰۵/۰۱`)
-- **مدیریت ریسک MAP:** سایز خودکار = ریسک$ ÷ فاصلهٔ حد ضرر — ریسک هر معامله درصدی از موجودی (پیش‌فرض ۱٪ از ۸٬۰۰۰$ = ۸۰$)؛ حد ضرر به **قیمت / پیپ / ٪ قیمت**؛ حد سود به **قیمتِ دستی** یا خودکار از RR
-- **خطوط پوزیشن:** ورود سبزِ توپر، SL قرمز با مقدار دلاریِ ریسک (−۸۰$)، TP با سود دلاری
-- **حالت پیش‌بینی:** قطعهٔ رندومِ **ناشناس** (نماد/تاریخ/قیمت پنهان) که اسکرول می‌شود؛ BUY/SELL با حد ضررِ کلیکی یا پیپ/٪؛ بر اساس RR کندل‌ها جلو می‌روند تا TP یا SL بخورد و بعد از نتیجه، هویت چارت فاش می‌شود
-- **زوم واید:** اسکرول ماوس / دکمه‌های 🔍± / کلیدهای + و − (از دید کل تاریخ تا تک‌کندل)؛ دابل‌کلیک = نمای پیش‌فرض؛ اسکرول افقی = جابه‌جایی
-- **معاملهٔ مجازی:** لانگ/شورت چندهمزمان روی چند نماد، کارمزد ۰.۰۴٪، PnL لحظه‌ای، آمار برد/باخت و R
-- **ابزارهای رسم:** خط روند، Ray، خط افقی، مستطیل، خط‌کش — با درگ و ذخیرهٔ خودکار per-symbol
-- **تحلیلگر AI:** تب «تحلیل» → بدون کلید، تحلیلگر محلی (EMA/RSI/ATR)؛ با کلید شخصی، تحلیل و **چت** با هر API سازگار با OpenAI (کلید فقط در localStorage خودت ذخیره می‌شود)
-- کلیدها: `Space` پخش/توقف · `→`/`←` گام (با Shift ده‌تایی) · `R` جلسهٔ رندوم · `Esc` خروج از حدس / ابزار انتخاب
+Exact counts, ranges, source hashes and output hashes are in [`data/manifest.json`](data/manifest.json) and [`data/validation-report.json`](data/validation-report.json).
 
-### پلتفرم آموزشی (v2)
+### Rebuild static data (development only)
 
-- **تنظیمات گسترده (تب ⚙):** فعال/غیرفعال‌کردن تک‌تک نمادها (از فهرست، حدس‌ها و دریل‌ها حذف می‌شوند)، تنظیم دستی بالانس فعلی، به‌روزرسانی دادهٔ هر نماد از داخل اپ (پس‌زمینهٔ سرور)، RR/حد ضرر پیش‌فرض فرم معامله
-- **هزینه‌های واقعی:** اسپرد هر نماد + لغزشِ ورودِ بازار (بذردار و تکرارپذیر) + هزینهٔ نگهداری پوزیشن اهرمی — PnL همه‌جا **خالص** است (تب دفترچه ← تنظیمات)
-- **دفترچهٔ عمیق (تب دفترچه):**
-  - **نقشهٔ حرارتی** ساعتها×روزها (کلیک روی هر خانه = لیست معاملاتِ همان ساعت)، تفکیک نماد و مدت معامله
-  - **آمار پیشرفته:** ضریب بازیابی، سازگاری R، عمق/مدت حداکثر افت
-  - **مونت‌کارلو:** ۸۰۰ بازچینیِ ترتیب معاملات خودت → توزیع سود نهایی و بدترین افت
-  - **ترید تو vs نگه‌داشتن:** بنچمارک خرید-و-نگه‌داشتن همان نماد/بازه/سرمایه
-  - **طبقه‌بند خطاها:** برچسب فارسی خودکار (ورود زود، استاپ جابه‌جا، انتقام‌گیری، …) + «کدام خطا چقدر برایت آب خورد» + روند ماهانه
-  - **خروجی CSV** دفترچه
-- **تب مهارت (رادار ۶محوره):** مدیریت ریسک، نظم استاپ، صبر و تایمینگ ورود، الگوشناسی، تحلیل ساختار، پایبندی به پلن — از رفتار واقعی معاملات، با اسنپ‌شات هفتگی (پلی‌گون قبلی روی چارت)، توضیح یک‌خطیِ هر نمره و لینک به بدترین معاملات
-- **سطح‌بندی:** مبتدی/متوسط/حرفه‌ای — معیارهای عینی (تعداد معامله، انتظار ریاضی، پاس چالش پراپ، دقت دریل) + آزمون ۱۰سوالی + کارت تبریک؛ ارزشیابی اولیهٔ ۲۰راندی (اختیاری)
-- **چالش پراپ (شبیه‌سازی FTMO):** دو فاز، افت کل/روزانه، هدف سود، حداقل روز، قانون ثبات — همه قابل‌تنظیم؛ گواهی قابل‌چاپ یا کارت ریپیل؛ وقتی چالش فعال است، هشدارهای تکراری صیانت خاموش می‌شوند؛ چیپ پیشرفت در نوار بالا
-- **تایم‌فریم بالاتر:** پنل کوچک همگام با نشانگر ریپلی (روشن/خاموش/ارتفاع/پله از تنظیمات)؛ هم‌جهتی هر معامله با روند HTF ثبت و در مهارت «تحلیل ساختار» می‌نشیند
-- **برنامهٔ تمرین روزانه (تب آموزش):** کارت تمرینِ امروز از ضعیف‌ترین مهارت‌ها (دریل/ریپلی/مرور)، تقویم جلالی با رشتهٔ روزها (بخشنده یا سخت‌گیر از تنظیمات)، دقیقهٔ هفته
-- **حال و دلیل:** ثبت حالِ قبل از جلسه (۵ چهره) + دکمه‌های سریع «چرا این معامله؟» بعد از هر کلوز — بعداً با نتیجه مقایسه می‌شود
-- **سناریوهای تاریخی:** قطعه‌های واقعی (ریزش مه ۲۰۲۱ بیت‌کوین، سقف دوقلو ۲۰۲۱، طلا/کرونا، نفت منفی، …) — «بعد چه شد؟» فقط بعد از تمرین فاش می‌شود (`data/scenarios.json`)
-- **مربی سقراطی (تب مربی):** بعد از جلسه، دربارهٔ یک معاملهٔ واقعی از تو سوال می‌پرسد، جواب می‌شنود، بازخورد کوتاه می‌دهد و جمع‌بندی را در یادداشت معامله ذخیره می‌کند — بدون کلید AI با بازخورد محلی کار می‌کند
-- **درس‌های شخصی:** خطای تکرارشونده (≥N بار در M معاملهٔ آخر) → چیپ dismissible با درسِ کوتاه (AI یا قالب محلی)
-- **نمره‌دهی تمرین‌ها (اختیاری):** سطوح رسم‌شدهٔ چارت و توضیحِ حدس‌ها با نمرهٔ ۰–۱۰ + دلیل + بهبود
-- **پشتیبان کامل (v2):** برون‌بری/درون‌ریزی همه‌چیز (دفترچه، تنظیمات، مهارت‌ها، چالش، دریل‌ها، رسم‌ها، برنامه، مربی) — فایل v1 قدیمی هم بازیابی می‌شود؛ کلید AI فقط با موافقت صریح داخل فایل می‌رود
-
-### ظاهر و تجربهٔ کاربری (v4)
-
-- **لایهٔ طراحیِ تازه (`css/redesign.css`):** پالت عمیقِ سرمه‌ای-مشکی با لهجه‌های گرادیانی، تایپوگرافی و سلسله‌مراتب وزن، شعاع/سایه/حرکت یک‌دست — بعد از `style.css` لینک می‌شود و روی همهٔ قواعد قبلی می‌نشیند (بدون تغییر در HTML/JS)
-- **نوار بالا:** لوگوی گرادیانی، باکس قیمت شیشه‌ای با رنگ مثبت/منفی، چیپ کیف‌پول و صیانت رنگ‌بندی‌شده بر اساس وضعیت روز، کلید کپسولی «معامله/حدس»
-- **تب‌های سایدبار ۳×۳ با آیکن:** آیکن‌ها با CSS `::before` تزریق می‌شوند (بدون دست‌زدن به i18n) — در هر دو زبان فارسی/انگلیسی یکسان
-- **کارت‌های بک‌تست:** کارت شروع با هالهٔ طلایی، پنل زندهٔ ضربان‌دار، کارت تاریخچه با hover-lift و حالت انتخاب، نوار مقایسهٔ چسبانِ پایین پنل، جدول‌ها و گزارش با استایل تازه
-- **نوار ریپلی:** ترنسپورت شیشه‌ای + دکمهٔ پخش طلایی + نوار پیشرفت درخشان، چیپ سشن فعال
-- **اورلی‌ها:** مودال با بلور و pop-in، توست slide-up، صفحات تنظیمات/گزارش با هدر شیشه‌ای؛ کارت مربی که قبلاً بی‌استایل بود، الان کارت شیشه‌ای شناور است
-- **واکنش‌گرا و دسترس‌پذیر:** بریک‌پوینت‌های ۱۱۰۰/۹۰۰/۶۴۰/۱۴۰۰، احترام به `prefers-reduced-motion`، حلقهٔ فوکوس فقط با کیبورد
-
-
-## نسخهٔ بازسازی‌شده (اکتبر ۲۰۲۶) — چه چیزهایی درست شد؟
-
-- **کرش راه‌اندازی:** `AI.init()` روی عناصر HTML حذف‌شده کرش می‌کرد و کل بوت اپ می‌مرد (چارت هیچ‌وقت لود نمی‌شد) — عناصر اختیاری حالا null-check می‌شوند
-- **خطای ReferenceError بک‌تست:** تابع `btsCardEnabled` در بازسازی قبلی گم شده بود؛ شروع بک‌تست همیشه خطا می‌داد — دوباره تعریف شد
-- **بخش «مدیریت داده و چارت‌ها» در تنظیمات:** جدول نمادها با تعداد کندل و آخرین به‌روزرسانی، به‌روزرسانی تکی/همه، کاتالوگ ۲۷ دارایی برای دریافت چارت جدید با انتخاب دسته‌ای (فلزات/کریپتو/فارکس/انرژی/شاخص‌ها)، تنظیم پروکسی اختیاری — همه بدون خروج از اپ
-- **دانلودر هوشمند:** پنجرهٔ «۲۴ ماه» دیگر هاردکد نیست (همیشه رولینگ تا امروز)؛ بعد از آرشیو ماهانه، کندل‌های روزهای اخیر از REST بایننس تا لحظهٔ «الان» پر می‌شود؛ اتصال مستقیم اول، پروکسی دوم؛ پروکسی از `data/config.json` خوانده می‌شود
-- **دادهٔ واقعی داخل پکیج:** ۶ نماد پیش‌فرض (طلا XAUUSD فیوچرز از ۲۰۰۰، طلا PAXG، بیت‌کوین، اتریوم، یورو/دلار، نفت WTI) + سولانای نمونه
-- **نمودار طلا اول لیست است** و نامش به «🥇 طلا (XAUUSD)» تغییر کرد
-- تست‌های جدید قراردادی برای بخش داده: `test/data-mgmt.test.js` — کل مجموعه ۴۱۶ تست
-
-## ساختار
-
-```
-trader-replay/
-├── index.html          ← اپ تک‌صفحه‌ای
-├── admin.html          ← پنل مدیریت (/admin)
-├── serve.py            ← سرور محلی بدون‌کش + API پنل مدیریت
-├── run.bat             ← اجرای سریع ویندوز
-├── data/               ← دادهٔ فشردهٔ gz + scenarios.json + backups/
-├── fonts/              ← وزیرمتن
-├── css/style.css       ← پایه + لایهٔ v3
-├── css/redesign.css    ← لایهٔ v4: بازطراحی کامل ظاهر (توکن‌ها، نوار بالا، کارت‌ها، نوار ریپلی)
-├── js/
-│   ├── fa.js           ← اعداد/تاریخ جلالی/فرمت‌ها
-│   ├── data.js         ← لودر مانیفست و gz (DecompressionStream)
-│   ├── agg.js          ← تجمیع تایم‌فریم
-│   ├── chart.js        ← موتور canvas: پن/زوم/کراس‌هیر/ریپلی/ناشناس
-│   ├── tools.js        ← ابزارهای رسم
-│   ├── trade.js        ← موتور ریسک MAP + خطوط پوزیشن
-│   ├── guess.js        ← حالت پیش‌بینی ناشناس
-│   ├── costs.js        ← هزینه‌های واقعی (اسپرد/لغزش/فاندینگ)
-│   ├── journal.js      ← دفترچه + تحلیل عمیق + پشتیبان v2
-│   ├── mistakes.js     ← طبقه‌بند خودکار خطاها
-│   ├── skills.js       ← رادار مهارت + سطح‌بندی + ارزشیابی
-│   ├── prop.js         ← چالش پراپ (دو فاز + گواهی)
-│   ├── program.js      ← برنامهٔ تمرین روزانه + تقویم + حال
-│   ├── scenarios.js    ← کتابخانهٔ سناریوهای تاریخی
-│   ├── mentor.js       ← مربی سقراطی + درس شخصی + نمره‌دهی
-│   ├── guardrails.js   ← صیانت روزانه (تاحد ممکن بی‌سروصدا)
-│   ├── coach.js        ← مرور خودکار معامله + برنامهٔ معاملاتی
-│   ├── academy.js      ← درس‌نامه + نکته‌های چارت
-│   ├── drills.js       ← دریل‌های مینی-چارت
-│   ├── ai.js           ← تحلیل محلی + LLM استریم + چت
-│   └── app.js          ← هماهنگ‌کننده
-├── tools/download_data.py
-└── test/               ← تست‌های قراردادی (node test/*.test.js یا npm test)
+```bash
+python tools/package_static_data.py --help
+python tools/package_static_data.py \
+  --input-dir ./downloads --output data \
+  --symbol BTCUSDT --short btc --precision 1 \
+  --source-name "Binance Spot public market data (CSV mirror)" \
+  --source-url https://github.com/k31737946/crypto-market-data
 ```
 
-## نکات فنی
+Inputs are monthly `BTCUSDT-5m-YYYY-MM.csv` snapshots. The packager aborts on invalid/duplicate rows or unexpected gaps; it never synthesizes, forward-fills or repairs candles. `--expected-sha256 file=hash` can pin trusted inputs, and `--allow-gaps` is available only when a known exchange closure must be represented explicitly. The retained `tools/download_data.py`, `fix_yahoo_daily.py`, `serve.py` and `admin.html` remain local development utilities. Production browsers do not run them.
 
-- چارت canvas خالص است — بدون کتابخانه، رندر ۶۰fps حتی با ۲۰۱هزار کندل (فقط پنجرهٔ دید رسم می‌شود)
-- داده‌ها با `DecompressionStream` مرورگر باز می‌شوند (کروم/اج/فایرفاکس مدرن)
-- کلیدهای AI هرگز از اپ خارج نمی‌شوند؛ درخواست مستقیم به سرویس خودت می‌رود (فقط خروجیِ داوطلبانه کلید را برمی‌گرداند)
-- همهٔ محاسبات تحلیلی (خطاها، مهارت‌ها، پراپ، مونت‌کارلو) توابع خالص و تست‌شده‌اند: `npm test`
-- ظاهر در دو لایه است: `css/style.css` (پایه + v3) و `css/redesign.css` (بازطراحی v4) که بعد از آن لینک شده و **فقط با CSS** روی همه‌چیز می‌نشیند — هیچ شناسه/کلاسی جابه‌جا نشده و ۲۸ ID و ۱۶۲ کلاسِ آن با HTML/JS راستی‌آزمایی شده‌اند
-- سرور فقط روی 127.0.0.1 می‌شنود؛ اندپوینت‌های مخرب توکن تأیید و اعتبارسنجی نام نماد دارند
+## Features
 
-## Static / PWA deployment and current checkout notes
+- **Replay and charting:** random/date-selected sessions, Jalali date entry, 0.5×–50× playback, single/ten-bar stepping, edge offset, pan/zoom/crosshair, canvas drawing tools (trend, ray, horizontal level, rectangle, ruler), and persistent per-symbol drawings.
+- **Trading Focus:** long/short simulated positions, stop by price/pips/percent, reward-risk and manual targets, automatic position sizing, live position lines, wallet/equity/history, FX quote conversion and contract multipliers. Costs include half-spread entry/exit, market slippage, commission and funding.
+- **Prediction mode:** anonymous replay with click-selected stops and RR-based resolution; identity is revealed only after the round completes.
+- **Analysis:** local EMA/RSI/ATR analysis without a key. Optional user-configured OpenAI-compatible analysis/chat is a direct browser-to-provider request, not app telemetry.
+- **Learning:** Academy, daily practice, drills, six-axis Skills radar, prop-challenge simulation, Coach/Mentor, mistake tagging and personal lessons.
+- **Journal:** notes, CSV export, equity/R statistics, drawdown/recovery, heatmaps, Monte Carlo, buy-and-hold comparison and validated backup/restore.
+- **Workspaces:** Trading Focus, Analysis and Learning layouts; saved custom layouts; persistent side-panel width/visibility; light/dark/system theme; font size, density and reduced-motion controls.
+- **Accessibility:** keyboard command palette (`Ctrl/Cmd+K`), side-tab arrow navigation, labeled controls, visible focus, dialog focus containment/return, replay keyboard shortcuts, chart text readout, skip link and responsive mobile layouts.
 
-The application can be hosted as static files on Cloudflare Pages; normal production use does not require a Pages Function, Worker, project API, or server-side user-data store. The local Python server and `admin.html` remain developer utilities. Their data-update controls and server-side counters/backups are restricted to `localhost`. AI calls are opt-in and use a provider URL configured by the user.
+Older feature claims about automatic server backups, usage counters, in-app production downloads, 24-month multi-asset history and a packaged scenario library are intentionally not carried forward.
 
-Installability/offline shell files are `manifest.webmanifest`, `service-worker.js`, and `icons/icon.svg`. The service worker precaches the application shell and serves an offline fallback; static data files are cached after a successful same-origin request. Journal/trades/preferences continue to use the application's current browser storage. This release does not yet migrate user records to IndexedDB.
+## Storage, backup and privacy
 
-**Important:** the current Git checkout does not contain a tracked `data/` directory, despite the historical dataset descriptions elsewhere in this README. A clean Pages deployment therefore cannot be assumed to include any market history or scenario files. Prepare and validate static data assets with the retained local Python tools, publish the manifest plus its referenced gzip assets under `data/`, and check each file is below the Pages' 25 MiB asset cap. See [`docs/architecture-and-audit.md`](docs/architecture-and-audit.md) for the audit, static deployment steps, verified limits, and outstanding validation.
+- Preferences, wallet/trades, notes, drawings, sessions and learning progress are local-first in versioned `localStorage` keys. Migration creates a recovery snapshot and preserves unrelated keys.
+- Large market datasets are cached separately in IndexedDB. Clearing that cache does not delete trades or notes.
+- Backups are size-limited, schema-checked and integrity-checked before import. Restore is atomic with rollback on write failure. Legacy v1 wallet/notes backups remain supported.
+- AI credentials are sensitive. They are excluded from backups unless the user explicitly opts in during export, and excluded from restore unless the user explicitly consents during import.
+- `cot.debug.errors` contains a bounded local error log; no telemetry endpoint is required or contacted by the application.
+- Users should export backups before clearing site data. Browser storage is not a substitute for an external backup.
 
-The application static shell does not generate Pages Functions or Worker code. Cloudflare Pages limits (checked 2026-12-07): 20,000 files on Free or 100,000 on paid plans (paid-plan increase requires the documented environment setting), and 25 MiB maximum per asset. Reference: https://developers.cloudflare.com/pages/platform/limits/.
+## PWA and safe updates
+
+`manifest.webmanifest`, `service-worker.js`, `icons/icon-192.png` and `icons/icon-512.png` provide the install shell. The worker:
+
+1. precaches the complete shell and packaged datasets transactionally;
+2. refuses to activate a partial install;
+3. keeps the previous cache usable until an update is explicitly activated;
+4. shows an update banner instead of forcing an immediate reload;
+5. serves a cached navigation fallback and same-origin static assets offline;
+6. never caches `/api/*` responses or sends telemetry.
+
+**Release requirement:** bump `VERSION` in `service-worker.js` whenever any precached file changes. Each release must use a new isolated cache name. `_headers` supplies CSP and cache policy on Cloudflare Pages; the simple Python preview does not parse `_headers`.
+
+## Static deployment (Cloudflare Pages)
+
+- Build command: **none**.
+- Build output directory: repository root (or publish the same static subset, including `data/`, `fonts/`, `icons/` and `_headers`).
+- Do not configure Pages Functions, Workers, a server database or mandatory analytics.
+- Keep every asset below Cloudflare's 25 MiB per-file limit. The packaged gzip files are approximately 0.97 MB combined.
+- Serve over HTTPS. Verify `/manifest.webmanifest`, `/service-worker.js`, `/data/manifest.json` and both gzip files return successfully.
+- After deployment, test first install, offline reload, update activation, backup/restore and the installed-app UI on target browsers. Deployment itself has **not** been performed by this repository work.
+
+Cloudflare Pages limits checked 2026-12-07: 25 MiB per asset; 20,000 files on Free or 100,000 on paid plans (the paid increase requires the documented `PAGES_WRANGLER_MAJOR_VERSION=4` setting); 20-minute build timeout. See [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/).
+
+## Tests and verification
+
+```bash
+npm install
+npm test                 # 14 Node unit/contract/data suites
+npm run test:boot        # strict DOM boot: 301 real elements, no missing-element crash
+npm run test:browser     # 11 Chromium integration/accessibility/offline tests
+npm run test:a11y        # axe WCAG 2.2 A/AA subset
+# In another terminal:
+python -m http.server 4173 --bind 127.0.0.1
+npm run test:lighthouse  # writes ignored lighthouse-report.html
+```
+
+Browser tests use Playwright, axe-core and Lighthouse as development-only dependencies. On Linux x64, the test configuration uses the npm-distributed `@sparticuz/chromium` binary so the sandbox does not need an external browser download. On other platforms, install Playwright Chromium with `npx playwright install chromium` and set `COTRADER_SYSTEM_CHROMIUM=1` to use the local browser.
+
+Automated checks cover financial sizing/PnL/costs/aggregation, manifest and OHLC validation, static data hashes/loading/offline fallback, storage migration/backup/rollback, static-only architecture, real browser startup, responsive overflow, command navigation, onboarding/help, dataset caching, drawing/resizer persistence, service-worker offline reload/update, CSP compatibility and axe rules. They do not replace manual screen-reader, physical-device, cross-browser or deployed-PWA testing.
+
+Latest local Lighthouse result: **Performance 59, Accessibility 100, Best Practices 100, SEO 100**, with FCP 1.6 s, LCP 11.4 s, TBT 610 ms and CLS 0. The LCP/main-thread cost remains a known limitation; see the engineering report rather than treating the accessibility scores as full WCAG certification.
+
+See [`docs/architecture-and-audit.md`](docs/architecture-and-audit.md) for the engineering report, measured results and remaining limitations.
+
+## Repository map
+
+```text
+index.html                 SPA shell and controls
+manifest.webmanifest       PWA metadata
+service-worker.js          versioned offline shell/update lifecycle
+_headers                   Cloudflare security/cache headers
+css/style.css              base styles and font
+css/redesign.css           design tokens and visual system
+css/terminal.css           workspace/responsive/accessibility primitives
+js/market.js               shared instrument registry and OHLC validation
+js/data.js                 static gzip loader and IndexedDB fallback
+js/storage.js              migration, validated backup and atomic restore
+js/offline-store.js        IndexedDB dataset cache
+js/workspace.js            layouts, theme, resizer and command palette
+js/a11y.js                 dialog focus management
+js/onboarding.js           bilingual local product tour
+js/pwa.js                  install/update/offline UX
+js/trade.js                simulated positions, risk, FX and contract calculations
+js/costs.js                spread/slippage/commission/funding helpers
+js/chart.js                canvas chart engine
+js/tools.js                drawing tools
+js/journal.js              journal, metrics and backup UI
+data/                      packaged BTCUSDT assets and provenance
+icons/                     SVG and 192/512 PNG app icons
+tools/                     local data packaging, strict boot and Lighthouse utilities
+test/                      Node suites and Playwright browser tests
+serve.py, admin.html       optional loopback-only development utilities
+```

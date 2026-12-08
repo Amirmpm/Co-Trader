@@ -54,9 +54,10 @@ A.eq('candle inside SL/TP range stays open', T.wallet.positions.length, 1);
 T.tick([3000, 102.4, 102.6, 101.9, 102.5, 1]);
 A.eq('TP closes', T.wallet.positions.length, 0);
 const h1 = T.wallet.history[0];
-A.eq('exit at TP price', h1.exit, 102, 1e-9);
-A.eq('net = gross − fees', h1.pnl, 160 - feeOf(80, 100, 102), 1e-6);
-A.eq('balance = 8000 + net', T.wallet.bal, 8000 + 160 - feeOf(80, 100, 102), 1e-6);
+// A limit target is filled at the better gapped open, not artificially at its trigger.
+A.eq('exit at TP price', h1.exit, 102.4, 1e-9);
+A.eq('net = gross − fees', h1.pnl, 192 - feeOf(80, 100, 102.4), 1e-6);
+A.eq('balance = 8000 + net', T.wallet.bal, 8000 + 192 - feeOf(80, 100, 102.4), 1e-6);
 
 T.resetAll();
 const s1 = T.open('short', 100.5, 2, pack, 100, 4000);
@@ -74,7 +75,8 @@ A.eq('same-candle ambiguity settles conservatively as SL', T.wallet.history[0].r
 T.resetAll();
 const m = T.open('long', 95, 0, pack, 100, 8000);
 A.ok('rr=0 → no TP', m.tp === null);
-A.eq('equity = balance + unrealized', T.equity(101), 8000 + 16, 1e-6);
+// Equity is liquidation equity: floating gross PnL less estimated exit costs.
+A.eq('equity = balance + net unrealized', T.equity(101), 8000 + 16 - feeOf(16, 100, 101), 1e-6);
 T.close(m.id, 101, 9000, 'دستی');
 A.eq('manual close adds gross − fees', T.wallet.bal, 8000 + 16 - feeOf(16, 100, 101), 1e-6);
 
